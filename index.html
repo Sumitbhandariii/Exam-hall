@@ -3,11 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ExamEdge – Notes & eBooks</title>
+<title>ExamEdge &#8211; Notes & eBooks</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f5f9;--card:#fff;--ink:#12141c;--mute:#667085;--brand:#4f46e5;--on:#fff;--line:#e4e7ee;--ok:#15803d;--tint:#eef0ff;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0b0c10;--card:#15171f;--ink:#f2f3f7;--mute:#9aa1b2;--brand:#8b93ff;--on:#0b0c10;--line:#262a36;--ok:#4ade80;--tint:#1d2040}}
+:root{--bg:#f4f5f9;--card:#fff;--ink:#12141c;--mute:#667085;--brand:#4f46e5;--on:#fff;--line:#e4e7ee;--ok:#15803d;--tint:#eef0ff;color-scheme:light}
 *{box-sizing:border-box;margin:0}
 body{font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:110px}
 a{color:inherit;text-decoration:none}
@@ -46,7 +45,7 @@ main{max-width:1000px;margin:0 auto;padding:14px}
 .t{font-size:24px;line-height:1.2;margin:4px 0 10px}
 .big .pr,.big .free{font-size:28px}
 .feat{list-style:none;padding:0;display:grid;gap:6px;margin:14px 0;color:var(--mute)}
-.feat li:before{content:"✓ ";color:var(--ok);font-weight:700}
+.feat li:before{content:"\2713  ";color:var(--ok);font-weight:700}
 .desc{white-space:pre-line;color:var(--mute)}
 .bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);z-index:6}
 .pri{background:var(--brand);color:var(--on);border:0;border-radius:10px;padding:12px 24px;font-weight:700;cursor:pointer}
@@ -56,7 +55,6 @@ main{max-width:1000px;margin:0 auto;padding:14px}
 #dock a.on{background:var(--tint);color:var(--brand)}
 #dock svg{width:22px;height:22px}
 .auth{min-height:calc(100vh - 28px);display:grid;place-items:center;margin:-14px;padding:20px;background:linear-gradient(135deg,#e0e7ff,#fce7f3 55%,#ccfbf1)}
-@media(prefers-color-scheme:dark){.auth{background:linear-gradient(135deg,#1e1b4b,#3b1d5a 55%,#134e4a)}}
 .acard{width:min(100%,400px);background:var(--card);border-radius:20px;padding:26px 22px;display:grid;gap:12px;box-shadow:0 20px 50px #4f46e533}
 .acard h1{font-size:24px;line-height:1.2}.alogo{font-weight:800;color:var(--brand)}
 .g{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;cursor:pointer}
@@ -84,8 +82,8 @@ form.f{display:grid;gap:10px;background:var(--card);border:1px solid var(--line)
 </style>
 </head>
 <body data-v="home">
-<header><button id="back" onclick="history.back()" aria-label="Back">←</button><a class="logo" href="#home" id="logo"></a><input id="q" type="search" placeholder="Search notes, ebooks…"></header>
-<main id="app"><p class="mute" style="padding:20px">Loading…</p></main>
+<header><button id="back" onclick="history.back()" aria-label="Back">&#8592;</button><a class="logo" href="#home" id="logo"></a><input id="q" type="search" placeholder="Search notes, ebooks&#8230;"></header>
+<main id="app"><p class="mute" style="padding:20px">Loading&#8230;</p></main>
 <nav id="dock"></nav>
 <div id="toast" role="status"></div>
 
@@ -93,158 +91,12 @@ form.f{display:grid;gap:10px;background:var(--card);border:1px solid var(--line)
 /* Loads the Supabase library from several mirrors (some networks block one of them), then starts the app. */
 function loadJS(srcs){return new Promise((ok,no)=>{let i=0;(function next(){if(i>=srcs.length)return no();const e=document.createElement("script");e.src=srcs[i++];const t=setTimeout(()=>{e.remove();next()},12000);e.onload=()=>{clearTimeout(t);ok()};e.onerror=()=>{clearTimeout(t);next()};document.head.appendChild(e)})()})}
 const showErr=m=>{document.getElementById("app").innerHTML='<p style="padding:20px;line-height:1.6"><b>Something went wrong</b><br>'+m+'</p>'};
-window.onerror=(m,u,l)=>showErr(String(m)+" (line "+l+")");
+window.onerror=(m,u,l)=>showErr(String(m)+" ("+String(u||"").split("/").pop()+" line "+l+")");
 const V="@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 loadJS(["https://cdn.jsdelivr.net/npm/"+V,"https://fastly.jsdelivr.net/npm/"+V,"https://gcore.jsdelivr.net/npm/"+V,"https://unpkg.com/"+V])
- .then(()=>{const e=document.createElement("script");e.text=document.getElementById("appjs").text;document.body.appendChild(e)})
- .catch(()=>showErr("A required file could not be loaded. Your network may be blocking it. Try another network (Wi-Fi or mobile data) and reload."));
+ .then(()=>loadJS(["app.js?v=3"]).catch(()=>showErr("app.js is missing. Upload app.js in the same folder as index.html.")),
+       ()=>showErr("A required file could not be loaded. Your network may be blocking it. Try another network and reload."));
 </script>
-<script type="text/plain" id="appjs">
-const CFG = {
-  STORE: "ExamEdge",
-  URL: "https://corlgutxogyqgciyvjri.supabase.co",
-  KEY: "sb_publishable_zvygHBs2rj73FJE_kndN4Q__eWFp9gs",
-  ADMIN: "sumitingaming@gmail.com"
-};
-const $ = s => document.querySelector(s), app = $("#app");
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const toast = m => { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._x); t._x = setTimeout(() => t.style.display = "none", 3500); };
-$("#logo").textContent = CFG.STORE;
-const sb = supabase.createClient(CFG.URL, CFG.KEY);
-let user = null, PS = [], OWN = new Set(), cat = "All", q = "", editId = null, lm = "in", first = true;
-const isAdmin = () => user && user.email === CFG.ADMIN;
-const view = () => document.body.dataset.v;
 
-const I = {
-  home: '<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',
-  free: '<rect x="3" y="8" width="18" height="5"/><path d="M12 8v13M5 13v8h14v-8M12 8C9 8 7 7 7 5.5S10 3 12 8c2-5 5-3 5-2.5S15 8 12 8"/>',
-  lib: '<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/>',
-  shield: '<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>',
-  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
-};
-const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
-
-/* ---------- data ---------- */
-async function loadProducts() { const { data } = await sb.from("products").select("*").order("created_at", { ascending: false }); PS = data || []; }
-async function loadOwn() {
-  OWN = new Set(); if (!user) return;
-  const { data } = await sb.from("orders").select("product_id").eq("status", "paid").eq("user_id", user.id);
-  OWN = new Set((data || []).map(o => o.product_id));
-}
-const off = p => !p.is_free && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0;
-const priceHTML = p => p.is_free ? `<span class="free">FREE</span>` : `<span class="pr">₹${p.price}</span>${off(p) ? `<s>₹${p.mrp}</s><span class="off">${off(p)}% off</span>` : ""}`;
-const img = p => `<img src="${esc(p.cover_url || "")}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
-
-/* ---------- auth ---------- */
-const google = () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
-const logout = async () => { await sb.auth.signOut(); location.hash = "#home"; };
-function needLogin(next) { localStorage.setItem("next", next); toast("Please login to continue"); location.hash = "#login"; }
-async function emailAuth(e) {
-  e.preventDefault();
-  const E = e.target.elements, b = e.target.querySelector(".pri"); b.disabled = true;
-  const cred = { email: E.email.value.trim(), password: E.password.value };
-  const { data, error } = lm === "up"
-    ? await sb.auth.signUp({ ...cred, options: { emailRedirectTo: location.origin + location.pathname } })
-    : await sb.auth.signInWithPassword(cred);
-  b.disabled = false;
-  if (error) return toast(error.message);
-  if (lm === "up" && !data.session) { toast("Check your email to confirm your account, then login."); lm = "in"; loginPage(); }
-}
-function loginPage() {
-  if (user) return location.hash = "#home";
-  const up = lm === "up";
-  app.innerHTML = `<div class="auth"><div class="acard"><div class="alogo">${esc(CFG.STORE)}</div>
-  <h1>${up ? "Create your account" : "Welcome back"}</h1><p class="mute">Login to buy and download your notes.</p>
-  <button class="g" onclick="google()"><span class="gl">G</span> Continue with Google</button>
-  <div class="or">or use email</div>
-  <form onsubmit="emailAuth(event)" style="display:grid;gap:12px">
-    <label>Email<input name="email" type="email" required autocomplete="email"></label>
-    <label>Password<input name="password" type="password" minlength="6" required autocomplete="${up ? "new-password" : "current-password"}"></label>
-    <button class="pri">${up ? "Sign up" : "Login"}</button></form>
-  <p class="sw">${up ? "Already have an account?" : "New here?"} <button class="lnk" onclick="lm='${up ? "in" : "up"}';loginPage()">${up ? "Login" : "Create account"}</button></p>
-  <a class="sw" href="#home">Continue browsing</a></div></div>`;
-}
-
-/* ---------- store ---------- */
-function home(free) {
-  const base = PS.filter(p => p.active && (!free || p.is_free));
-  const cats = ["All", ...new Set(base.map(p => p.category))];
-  if (!cats.includes(cat)) cat = "All";
-  app.innerHTML = (free
-    ? `<h2 class="ph">Free corner</h2><p class="mute">Free notes and ebooks. Login once and download anytime.</p>`
-    : `<div class="hero"><h1>Notes and eBooks for your exams</h1><p>Instant download. Pay once, access forever.</p><a href="#free">Browse free corner</a></div>`) +
-    `<div class="chips">${cats.map(c => `<button class="chip ${c === cat ? "on" : ""}" data-c="${esc(c)}" onclick="cat=this.dataset.c;home(${free ? 1 : 0})">${esc(c)}</button>`).join("")}</div><div id="grid" class="grid"></div>`;
-  drawGrid();
-}
-function drawGrid() {
-  const free = view() === "free", s = q.trim().toLowerCase();
-  const l = PS.filter(p => p.active && (!free || p.is_free) && (cat === "All" || p.category === cat) && (!s || (p.name + p.category).toLowerCase().includes(s)));
-  $("#grid").innerHTML = l.map(p => `<a class="card" href="#p/${p.id}"><div class="im">${img(p)}${p.is_free ? '<i class="tag">FREE</i>' : off(p) ? `<i class="tag g">${off(p)}% OFF</i>` : ""}</div>
-  <div class="b"><small>${esc(p.category)}</small><h3>${esc(p.name)}</h3><div class="pl">${priceHTML(p)}</div>${OWN.has(p.id) ? '<span class="own">Purchased</span>' : ""}</div></a>`).join("") || `<p class="mute">No products found.</p>`;
-}
-function detail(id) {
-  const p = PS.find(x => x.id === id && (x.active || isAdmin() || OWN.has(x.id)));
-  if (!p) return app.innerHTML = `<p class="mute">Product not found.</p>`;
-  const own = OWN.has(p.id) || isAdmin(), ext = (p.file_path || "").split(".").pop().toUpperCase();
-  const act = own ? `<button class="pri" onclick="dl('${p.id}')">Download</button>`
-    : p.is_free ? `<button class="pri" onclick="getFree('${p.id}')">Get free</button>`
-    : `<button class="pri" onclick="buy('${p.id}')">Buy now</button>`;
-  app.innerHTML = `<div class="dt"><div class="dim">${img(p)}</div><div><small class="mute">${esc(p.category)}</small>
-  <h1 class="t">${esc(p.name)}</h1><div class="pl big">${priceHTML(p)}</div>
-  <ul class="feat"><li>${p.is_free ? "Free, login required" : "Instant download after payment"}</li><li>File format: ${esc(ext)}</li><li>Saved in My Library, available on every login</li></ul>
-  <h2 class="ph">Details</h2><p class="desc">${esc(p.description) || "No description added."}</p></div></div>
-  <div class="bar"><div class="pl">${priceHTML(p)}</div>${act}</div>`;
-}
-async function dl(id) {
-  const p = PS.find(x => x.id === id);
-  const { data, error } = await sb.storage.from("files").createSignedUrl(p.file_path, 60, { download: true });
-  if (error) return toast(error.message);
-  location.href = data.signedUrl;
-}
-function getFree(id) { if (!user) return needLogin("#p/" + id); dl(id); }
-async function buy(id) {
-  if (!user) return needLogin("#p/" + id);
-  const { data, error } = await sb.functions.invoke("razorpay", { body: { action: "create", product_id: id } });
-  if (error || data?.error) return toast(data?.error || "Could not start payment. Try again.");
-  if (!window.Razorpay) await loadJS(["https://checkout.razorpay.com/v1/checkout.js"]).catch(() => 0);
-  if (!window.Razorpay) return toast("Payment window could not load. Check your network and retry.");
-  new Razorpay({
-    key: data.key, amount: data.amount, currency: "INR", name: CFG.STORE, description: data.name,
-    order_id: data.order_id, prefill: { email: user.email }, theme: { color: "#4f46e5" },
-    handler: async r => {
-      const v = await sb.functions.invoke("razorpay", { body: { action: "verify", order_id: r.razorpay_order_id, payment_id: r.razorpay_payment_id, signature: r.razorpay_signature } });
-      if (v.data?.ok) { await loadOwn(); toast("Payment successful"); location.hash = "#library"; }
-      else toast("Payment could not be verified. Contact support with your payment ID.");
-    }
-  }).open();
-}
-function library() {
-  if (!user) return needLogin("#library");
-  const l = PS.filter(p => OWN.has(p.id));
-  app.innerHTML = `<h2 class="ph">My Library</h2>` + (l.length
-    ? `<div class="list">${l.map(p => `<div class="item"><a class="mini" href="#p/${p.id}">${img(p)}<div><b>${esc(p.name)}</b><p class="mute">${esc(p.category)}</p></div></a><button class="pri sm" onclick="dl('${p.id}')">Download</button></div>`).join("")}</div>`
-    : `<p class="mute">Nothing here yet. Everything you buy appears here, every time you login.</p>`);
-}
-function account() {
-  if (!user) return needLogin("#account");
-  app.innerHTML = `<div class="acc"><div class="av">${esc(user.email[0].toUpperCase())}</div><b>${esc(user.user_metadata?.full_name || "Your account")}</b><p class="mute">${esc(user.email)}</p>
-  ${isAdmin() ? `<a class="pri btn" href="#admin">Open admin panel</a>` : ""}<button class="out" onclick="logout()">Logout</button></div>`;
-}
-
-/* ---------- admin ---------- */
-async function admin() {
-  if (!isAdmin()) return app.innerHTML = `<h2 class="ph">Admin</h2><p class="mute">Login with the admin account to continue.</p>`;
-  const { data } = await sb.from("orders").select("created_at,amount,user_email,products(name)").eq("status", "paid").order("created_at", { ascending: false });
-  const os = data || [], e = PS.find(x => x.id === editId) || {};
-  app.innerHTML = `<h2 class="ph">Admin</h2>
-  <div class="stats"><div class="stat"><b>₹${os.reduce((s, o) => s + o.amount, 0)}</b>Earned</div><div class="stat"><b>${os.length}</b>Orders</div><div class="stat"><b>${PS.length}</b>Products</div></div>
-  <h2 class="ph">${editId ? "Edit product" : "Add product"}</h2>
-  <form class="f" onsubmit="save(event)">
-    <label>Name<input name="pname" required value="${esc(e.name)}"></label>
-    <div class="two"><label>MRP, original price (₹)<input name="mrp" type="number" min="0" value="${esc(e.mrp)}"></label>
-    <label>Selling price (₹)<input name="price" type="number" min="0" value="${e.price ?? ""}" ${e.is_free ? "disabled" : "required"}></label></div>
-    <label class="ck"><input type="checkbox" name="free" ${e.is_free ? "checked" : ""} onchange="this.form.price.disabled=this.checked;this.form.price.required=!this.checked"> Free product (shows in Free corner, no payment)</label>
-    <label>Category<input name="cat" value="${esc(e.category)}" placeholder="e.g. SSC, Class 12, Coding"></label>
-    <label>Details<textarea name="desc" rows="5">${esc(e.description)}</textarea></label>
-    <label>Cover photo${editId ? " (leave empty to keep)" : ""}<input name="cover" type="file" accept="image/*"></label>
-    <label>PDF / eBook file${editId ? " (leave empty to 
+</body>
+</html>
