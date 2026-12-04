@@ -85,13 +85,21 @@ form.f{display:grid;gap:10px;background:var(--card);border:1px solid var(--line)
 </head>
 <body data-v="home">
 <header><button id="back" onclick="history.back()" aria-label="Back">←</button><a class="logo" href="#home" id="logo"></a><input id="q" type="search" placeholder="Search notes, ebooks…"></header>
-<main id="app"></main>
+<main id="app"><p class="mute" style="padding:20px">Loading…</p></main>
 <nav id="dock"></nav>
 <div id="toast" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
+/* Loads the Supabase library from several mirrors (some networks block one of them), then starts the app. */
+function loadJS(srcs){return new Promise((ok,no)=>{let i=0;(function next(){if(i>=srcs.length)return no();const e=document.createElement("script");e.src=srcs[i++];const t=setTimeout(()=>{e.remove();next()},12000);e.onload=()=>{clearTimeout(t);ok()};e.onerror=()=>{clearTimeout(t);next()};document.head.appendChild(e)})()})}
+const showErr=m=>{document.getElementById("app").innerHTML='<p style="padding:20px;line-height:1.6"><b>Something went wrong</b><br>'+m+'</p>'};
+window.onerror=(m,u,l)=>showErr(String(m)+" (line "+l+")");
+const V="@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+loadJS(["https://cdn.jsdelivr.net/npm/"+V,"https://fastly.jsdelivr.net/npm/"+V,"https://gcore.jsdelivr.net/npm/"+V,"https://unpkg.com/"+V])
+ .then(()=>{const e=document.createElement("script");e.text=document.getElementById("appjs").text;document.body.appendChild(e)})
+ .catch(()=>showErr("A required file could not be loaded. Your network may be blocking it. Try another network (Wi-Fi or mobile data) and reload."));
+</script>
+<script type="text/plain" id="appjs">
 const CFG = {
   STORE: "ExamEdge",
   URL: "https://corlgutxogyqgciyvjri.supabase.co",
@@ -198,6 +206,8 @@ async function buy(id) {
   if (!user) return needLogin("#p/" + id);
   const { data, error } = await sb.functions.invoke("razorpay", { body: { action: "create", product_id: id } });
   if (error || data?.error) return toast(data?.error || "Could not start payment. Try again.");
+  if (!window.Razorpay) await loadJS(["https://checkout.razorpay.com/v1/checkout.js"]).catch(() => 0);
+  if (!window.Razorpay) return toast("Payment window could not load. Check your network and retry.");
   new Razorpay({
     key: data.key, amount: data.amount, currency: "INR", name: CFG.STORE, description: data.name,
     order_id: data.order_id, prefill: { email: user.email }, theme: { color: "#4f46e5" },
@@ -237,15 +247,4 @@ async function admin() {
     <label>Category<input name="cat" value="${esc(e.category)}" placeholder="e.g. SSC, Class 12, Coding"></label>
     <label>Details<textarea name="desc" rows="5">${esc(e.description)}</textarea></label>
     <label>Cover photo${editId ? " (leave empty to keep)" : ""}<input name="cover" type="file" accept="image/*"></label>
-    <label>PDF / eBook file${editId ? " (leave empty to keep)" : ""}<input name="file" type="file" ${editId ? "" : "required"}></label>
-    <button class="pri">${editId ? "Save changes" : "Publish"}</button>${editId ? `<button type="button" class="lnk" onclick="editId=null;admin()">Cancel</button>` : ""}
-  </form>
-  <h2 class="ph">Products</h2>
-  <div class="list">${PS.map(p => `<div class="item"><a class="mini" href="#p/${p.id}">${img(p)}<div><b>${esc(p.name)}</b><p class="mute">${p.is_free ? "FREE" : "₹" + p.price + (p.mrp ? " (MRP ₹" + p.mrp + ")" : "")} · ${esc(p.category)}${p.active ? "" : " · hidden"}</p></div></a>
-  <div class="acts"><button onclick="edit('${p.id}')">Edit</button><button onclick="toggle('${p.id}',${!p.active})">${p.active ? "Hide" : "Show"}</button><button onclick="del('${p.id}')">Delete</button></div></div>`).join("") || `<div class="item mute">No products yet.</div>`}</div>
-  <h2 class="ph">Orders</h2>
-  <div class="list">${os.map(o => `<div class="item"><div><b>${esc(o.products?.name)}</b><p class="mute">${esc(o.user_email)} · ${new Date(o.created_at).toLocaleString()}</p></div><b>₹${o.amount}</b></div>`).join("") || `<div class="item mute">No orders yet.</div>`}</div>`;
-}
-async function save(ev) {
-  ev.preventDefault();
-  const f = ev.target, E = f.element
+    <label>PDF / eBook file${editId ? " (leave empty to 
