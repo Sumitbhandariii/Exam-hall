@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ExamEdge – Notes & eBooks</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5fb;--card:#fff;--ink:#0b1b3a;--mute:#5b6784;--brand:#1d4ed8;--on:#fff;--hl:#ffe14d;--line:#d9e1f0;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1226;--card:#121c38;--ink:#eef2ff;--mute:#9aa7c7;--brand:#7da2ff;--on:#0a1226;--hl:#ffe14d;--line:#25335c}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+.logo{font-weight:800;font-size:22px;color:var(--ink);text-decoration:none}
+nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+nav a,nav button{font:inherit;font-size:14px;color:var(--ink);background:none;border:0;padding:8px 10px;border-radius:8px;cursor:pointer;text-decoration:none}
+nav a:hover,nav button:hover{background:var(--bg)}
+main{max-width:1000px;margin:0 auto;padding:20px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.1;margin:10px 0 6px;font-weight:800;max-width:14em}
+h2{font-size:20px;margin:28px 0 10px}
+.mute{color:var(--mute);margin:0}
+button.pri,.card button{font:inherit;font-weight:600;background:var(--brand);color:var(--on);border:0;padding:9px 16px;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.5}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.chip{font:inherit;font-size:14px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
+.card .b{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{margin:0;font-size:18px;line-height:1.25}
+.card small{color:var(--mute)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:8px}
+.price{font-weight:800;font-size:20px;background:linear-gradient(transparent 55%,var(--hl) 55%);padding:0 4px;color:#0b1b3a}
+form.f{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+form.f label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{font-size:28px;display:block}
+.list{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.item:last-child{border:0}
+.item .acts{display:flex;gap:6px}
+.item .acts button{font:inherit;font-size:13px;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;display:none;z-index:9;max-width:90vw}
+</style>
+</head>
+<body>
+<header><a class="logo" href="#home" id="logo"></a><nav id="nav"></nav></header>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+// ====== FILL THESE 4 ======
+const CFG = {
+  STORE: "ExamEdge",
+  URL: "https://corlgutxogyqgciyvjri.supabase.co",
+  KEY: "sb_publishable_zvygHBs2rj73FJE_kndN4Q__eWFp9gs",
+  ADMIN: "sumitingaming@gmail.com"
+};
+// ==========================
+
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = m => { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._x); t._x = setTimeout(() => t.style.display = "none", 3500); };
+$("#logo").textContent = CFG.STORE;
+document.title = CFG.STORE + " – Notes & eBooks";
+
+if (!CFG.URL || !CFG.KEY) {
+  app.innerHTML = "<h1>Setup needed</h1><p class=mute>Open index.html and fill CFG.URL, CFG.KEY and CFG.ADMIN at the top of the script.</p>";
+  throw new Error("Config missing");
+}
+const sb = supabase.createClient(CFG.URL, CFG.KEY);
+let user = null, first = true, cat = "All", PS = [];
+const isAdmin = () => user && user.email === CFG.ADMIN;
+
+const login = () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.href.split("#")[0] } });
+const logout = async () => { await sb.auth.signOut(); location.hash = "#home"; };
+
+function nav() {
+  $("#nav").innerHTML = `<a href="#home">Store</a>` +
+    (user ? `<a href="#purchases">My purchases</a>` : "") +
+    (isAdmin() ? `<a href="#admin">Admin</a>` : "") +
+    (user ? `<button onclick="logout()">Logout</button>` : `<button class="pri" onclick="login()">Login with Google</button>`);
+}
+
+async function owned() {
+  if (!user) return new Set();
+  const { data } = await sb.from("orders").select("product_id").eq("status", "paid").eq("user_id", user.id);
+  return new Set((data || []).map(o => o.product_id));
+}
+
+async function home() {
+  app.innerHTML = "<p class=mute>Loading…</p>";
+  const { data, error } = await sb.from("products").select("*").eq("active", true).order("created_at", { ascending: false });
+  if (error) return app.innerHTML = `<p>${esc(error.message)}</p>`;
+  PS = data;
+  drawHome(await owned());
+}
+function drawHome(own) {
+  const cats = ["All", ...new Set(PS.map(p => p.category))];
+  const list = PS.filter(p => cat === "All" || p.category === cat);
+  app.innerHTML = `<h1>Notes and eBooks, ready to download.</h1><p class=mute>Pay once, get your PDF instantly.</p>
+  <div class="chips">${cats.map(c => `<button class="chip ${c === cat ? "on" : ""}" onclick="setCat(this.textContent)">${esc(c)}</button>`).join("")}</div>
+  ${list.length ? `<div class="grid">${list.map(p => `<article class="card"><img src="${esc(p.cover_url || "")}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+  <div class="b"><small>${esc(p.category)}</small><h3>${esc(p.name)}</h3><p class="mute">${esc(p.description)}</p>
+  <div class="row"><span class="price">₹${p.price}</span>${own.has(p.id) ? `<button onclick="dl('${esc(p.file_path)}')">Download</button>` : `<button onclick="buy('${p.id}')">Buy now</button>`}</div></div></article>`).join("")}</div>` : `<p class=mute>No products yet.</p>`}`;
+  window._own = own;
+}
+const setCat = c => { cat = c; drawHome(window._own); };
+
+async function buy(id) {
+  if (!user) return login();
+  const { data, error } = await sb.functions.invoke("razorpay", { body: { action: "create", product_id: id } });
+  if (error || data?.error) return toast(data?.error || "Could not start payment. Try again.");
+  new Razorpay({
+    key: data.key, amount: data.amount, currency: "INR", name: CFG.STORE, description: data.name,
+    order_id: data.order_id, prefill: { email: user.email },
+    handler: async r => {
+      const v = await sb.functions.invoke("razorpay", { body: { action: "verify", order_id: r.razorpay_order_id, payment_id: r.razorpay_payment_id, signature: r.razorpay_signature } });
+      if (v.data?.ok) { toast("Payment successful"); location.hash = "#purchases"; } else toast("Payment could not be verified. Contact support with your payment ID.");
+    }
+  }).open();
+}
+
+async function dl(path) {
+  const { data, error } = await sb.storage.from("files").createSignedUrl(path, 60, { download: true });
+  if (error) return toast(error.message);
+  location.href = data.signedUrl;
+}
+
+async function purchases() {
+  if (!user) return app.innerHTML = `<h1>My purchases</h1><p class=mute>Login to see your downloads.</p><button class="pri" onclick="login()">Login with Google</button>`;
+  const { data } = await sb.from("orders").select("created_at,amount,products(name,file_path)").eq("status", "paid").eq("user_id", user.id).order("created_at", { ascending: false });
+  app.innerHTML = `<h1>My purchases</h1>` + (data?.length ? `<div class="list">${data.map(o => `<div class="item"><div><b>${esc(o.products.name)}</b><p class="mute">${new Date(o.created_at).toLocaleDateString()} · ₹${o.amount}</p></div><button class="pri" onclick="dl('${esc(o.products.file_path)}')">Download</button></div>`).join("")}</div>` : `<p class=mute>Nothing here yet. Buy a product from the store.</p>`);
+}
+
+async function admin() {
+  if (!isAdmin()) return app.innerHTML = `<h1>Admin</h1><p class=mute>Login with the admin Google account to continue.</p>`;
+  const [a, b] = await Promise.all([
+    sb.from("products").select("*").order("created_at", { ascending: false }),
+    sb.from("orders").select("created_at,amount,user_email,products(name)").eq("status", "paid").order("created_at", { ascending: false })
+  ]);
+  PS = a.data || []; const os = b.data || [];
+  app.innerHTML = `<h1>Admin</h1>
+  <div class="stats"><div class="stat"><b>₹${os.reduce((s, o) => s + o.amount, 0)}</b>Total earned</div><div class="stat"><b>${os.length}</b>Orders</div></div>
+  <h2>Add product</h2>
+  <form class="f" onsubmit="addProduct(event)">
+    <label>Name<input name="pname" required></label>
+    <div class="two"><label>Price (₹)<input name="price" type="number" min="1" required></label><label>Category<input name="cat" placeholder="e.g. SSC, Class 12, Coding"></label></div>
+    <label>Description<textarea name="desc" rows="3"></textarea></label>
+    <label>Cover photo<input name="cover" type="file" accept="image/*"></label>
+    <label>PDF / eBook file<input name="file" type="file" required></label>
+    <button class="pri">Publish</button>
+  </form>
+  <h2>Products</h2>
+  <div class="list">${PS.map(p => `<div class="item"><div><b>${esc(p.name)}</b><p class="mute">₹${p.price} · ${esc(p.category)}${p.active ? "" : " · hidden"}</p></div>
+  <div class="acts"><button onclick="edit('${p.id}')">Edit</button><button onclick="toggle('${p.id}',${!p.active})">${p.active ? "Hide" : "Show"}</button><button onclick="del('${p.id}')">Delete</button></div></div>`).join("") || `<div class="item mute">No products yet.</div>`}</div>
+  <h2>Orders</h2>
+  <div class="list">${os.map(o => `<div class="item"><div><b>${esc(o.products?.name)}</b><p class="mute">${esc(o.user_email)} · ${new Date(o.created_at).toLocaleString()}</p></div><b>₹${o.amount}</b></div>`).join("") || `<div class="item mute">No orders yet.</div>`}</div>`;
+}
+
+async function addProduct(e) {
+  e.preventDefault();
+  const f = e.target, E = f.elements, btn = f.querySelector("button");
+  btn.disabled = true; btn.textContent = "Uploading…";
+  try {
+    const up = async (bucket, file) => {
+      const path = crypto.randomUUID() + "." + file.name.split(".").pop();
+      const { error } = await sb.storage.from(bucket).upload(path, file);
+      if (error) throw error; return path;
+    };
+    let cover_url = null;
+    if (E.cover.files[0]) cover_url = sb.storage.from("covers").getPublicUrl(await up("covers", E.cover.files[0])).data.publicUrl;
+    const file_path = await up("files", E.file.files[0]);
+    const { error } = await sb.from("products").insert({ name: E.pname.value, description: E.desc.value, category: E.cat.value || "General", price: +E.price.value, cover_url, file_path });
+    if (error) throw error;
+    toast("Published"); admin();
+  } catch (err) { toast(err.message); btn.disabled = false; btn.textContent = "Publish"; }
+}
+async function toggle(id, a) { await sb.from("products").update({ active: a }).eq("id", id); admin(); }
+async function del(id) {
+  if (!confirm("Delete this product?")) return;
+  const { error } = await sb.from("products").delete().eq("id", id);
+  if (error) toast("Can't delete a product that has orders. Hide it instead."); else admin();
+}
+async function edit(id) {
+  const p = PS.find(x => x.id === id);
+  const n = prompt("Name", p.name); if (n === null) return;
+  const pr = prompt("Price (₹)", p.price); if (pr === null) return;
+  await sb.from("products").update({ name: n, price: +pr }).eq("id", id); admin();
+}
+
+function route() {
+  const h = location.hash.slice(1) || "home";
+  ({ home, purchases, admin }[h] || home)();
+}
+window.addEventListener("hashchange", route);
+sb.auth.onAuthStateChange((_e, s) => {
+  const u = s?.user || null, changed = u?.id !== user?.id;
+  user = u; nav();
+  if (changed || first) route();
+  first = false;
+});
+</script>
+</body>
+  </html>
+  
