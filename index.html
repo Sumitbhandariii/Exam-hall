@@ -10,14 +10,14 @@
 *{box-sizing:border-box;margin:0}
 body{font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:110px}
 a{color:inherit;text-decoration:none}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--card);border-bottom:1px solid var(--line)}
 .logo{font-weight:800;font-size:20px;color:var(--brand)}
 #back{display:none;background:none;border:0;font-size:22px;cursor:pointer;padding:0 4px}
 [data-v=detail] #back{display:block}
 #q{flex:1;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-[data-v=library] #q,[data-v=account] #q,[data-v=admin] #q,[data-v=detail] #q{display:none}
-[data-v=login] header,[data-v=login] #dock,[data-v=detail] #dock{display:none}
+[data-v=library] #q,[data-v=account] #q,[data-v=admin] #q,[data-v=detail] #q,[data-v=quiz] #q,[data-v=play] #q{display:none}
+[data-v=login] header,[data-v=login] #dock,[data-v=detail] #dock,[data-v=reset] header,[data-v=reset] #dock,[data-v=play] #dock{display:none}
 main{max-width:1000px;margin:0 auto;padding:14px}
 .mute{color:var(--mute)}
 .ph{font-size:22px;margin:8px 0 10px}
@@ -61,7 +61,7 @@ main{max-width:1000px;margin:0 auto;padding:14px}
 .gl{font-weight:800;color:#4285f4;font-size:18px}
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
 label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
-input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+input,textarea,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 .lnk{background:none;border:0;color:var(--brand);font-weight:700;cursor:pointer}
 .sw{text-align:center;color:var(--mute);font-size:14px}
@@ -79,6 +79,25 @@ form.f{display:grid;gap:10px;background:var(--card);border:1px solid var(--line)
 .av{width:72px;height:72px;border-radius:50%;background:var(--tint);color:var(--brand);display:grid;place-items:center;font-size:28px;font-weight:800}
 .out{border:1px solid var(--line);background:none;border-radius:10px;padding:10px 24px;cursor:pointer}
 #toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;display:none;z-index:9;max-width:90vw}
+.qh{display:flex;justify-content:space-between;margin:6px 0}.tm{font-weight:800;color:var(--brand)}
+.pbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:16px}.pbar i{display:block;height:100%;background:var(--brand)}
+.qq{font-size:20px;line-height:1.3;margin-bottom:14px}
+.opt{display:block;width:100%;text-align:left;padding:14px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.opt.sel{border-color:var(--brand);background:var(--tint);font-weight:600}
+.qn{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+.gf{display:grid;gap:12px}.r{justify-self:end;font-size:13px}
+[hidden]{display:none!important}
+.sum{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;margin-bottom:8px}.sum span{padding:3px 10px;border-radius:99px;background:var(--tint)}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 12px}
+.nb{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;position:relative}
+.nb.v{background:#fee2e2;border-color:#fca5a5;color:#991b1b}.nb.a{background:#16a34a;border-color:#16a34a;color:#fff}.nb.c{outline:2px solid var(--brand);outline-offset:1px}
+.nb.f:after{content:"\2691";position:absolute;top:-7px;right:-4px;font-size:13px;color:#d97706}
+.opt.ok{border-color:#16a34a;background:#dcfce7;color:#14532d}.opt.no{border-color:#ef4444;background:#fee2e2;color:#7f1d1d}.opt:disabled{cursor:default}
+.exp{background:var(--tint);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
+.bd{font-style:normal;font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px;background:var(--tint);color:var(--brand)}.bd.live{background:#dc2626;color:#fff}.bd.practice{background:#dcfce7;color:#166534}
+.cd{font-size:44px;font-weight:800;color:var(--brand)}
+.mdl{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:20;padding:20px}.mbox{background:var(--card);border-radius:20px;padding:24px;width:min(100%,380px);display:grid;gap:14px}.mbox h2{font-size:22px}
+details{background:var(--tint);border-radius:10px;padding:8px 12px;font-size:13px}pre{white-space:pre-wrap;font-size:12px}
 </style>
 </head>
 <body data-v="home">
@@ -94,7 +113,7 @@ const showErr=m=>{document.getElementById("app").innerHTML='<p style="padding:20
 window.onerror=(m,u,l)=>showErr(String(m)+" ("+String(u||"").split("/").pop()+" line "+l+")");
 const V="@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 loadJS(["https://cdn.jsdelivr.net/npm/"+V,"https://fastly.jsdelivr.net/npm/"+V,"https://gcore.jsdelivr.net/npm/"+V,"https://unpkg.com/"+V])
- .then(()=>loadJS(["app.js?v=3"]).catch(()=>showErr("app.js is missing. Upload app.js in the same folder as index.html.")),
+ .then(()=>loadJS(["app.js?v=5"]).catch(()=>showErr("app.js is missing. Upload app.js in the same folder as index.html.")),
        ()=>showErr("A required file could not be loaded. Your network may be blocking it. Try another network and reload."));
 </script>
 
