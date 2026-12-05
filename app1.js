@@ -26,7 +26,7 @@ const I = {
 const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 
 /* ---------- data ---------- */
-async function loadProducts() { const { data } = await sb.from("products").select("*").order("created_at", { ascending: false }); PS = data || []; }
+async function loadProducts() { const { data, error } = await sb.from("products").select("*").order("created_at", { ascending: false }); if (error) toast("Products: " + error.message); PS = data || []; }
 async function loadOwn() {
   OWN = new Set(); if (!user) return;
   const { data } = await sb.from("orders").select("product_id").eq("status", "paid").eq("user_id", user.id);
@@ -178,4 +178,4 @@ async function del(id) {
   if (!confirm("Delete this product?")) return;
   const { error } = await sb.from("products").delete().eq("id", id);
   if (error) toast("Can't delete a product that has orders. Hide it instead."); else { await loadProducts(); admin(); }
-      }
+}
