@@ -1,4 +1,4 @@
-/* ExamEdge app v3 */
+/* ExamEdge app v5 */
 const CFG = {
   STORE: "ExamEdge",
   URL: "https://corlgutxogyqgciyvjri.supabase.co",
@@ -18,6 +18,7 @@ const I = {
   home: '<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',
   free: '<rect x="3" y="8" width="18" height="5"/><path d="M12 8v13M5 13v8h14v-8M12 8C9 8 7 7 7 5.5S10 3 12 8c2-5 5-3 5-2.5S15 8 12 8"/>',
   lib: '<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/>',
+  quiz: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   shield: '<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
 };
@@ -36,7 +37,7 @@ const img = p => `<img src="${esc(p.cover_url || "")}" alt="" loading="lazy" one
 
 /* ---------- auth ---------- */
 const google = () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
-const logout = async () => { await sb.auth.signOut(); location.hash = "#home"; };
+const logout = async () => { localStorage.removeItem("next"); location.hash = "#home"; await sb.auth.signOut(); route(); };
 function needLogin(next) { localStorage.setItem("next", next); toast("Please login to continue"); location.hash = "#login"; }
 async function emailAuth(e) {
   e.preventDefault();
@@ -47,7 +48,7 @@ async function emailAuth(e) {
     : await sb.auth.signInWithPassword(cred);
   b.disabled = false;
   if (error) return toast(error.message);
-  if (lm === "up" && !data.session) { toast("Check your email to confirm your account, then login."); lm = "in"; loginPage(); }
+  if (lm === "up" && !data.session) { toast("Account created. Check your email to confirm, or use Login with email code."); lm = "in"; loginPage(); }
 }
 function loginPage() {
   if (user) return location.hash = "#home";
@@ -180,20 +181,22 @@ async function del(id) {
 
 /* ---------- router ---------- */
 function dock() {
-  const v = view(), it = [["home", "Home", "home"], ["free", "Free", "free"], ["library", "Library", "lib"], ...(isAdmin() ? [["admin", "Admin", "shield"]] : []), ["account", user ? "Account" : "Login", "user"]];
+  const v = view(), it = [["home", "Home", "home"], ["free", "Free", "free"], ["quiz", "Quiz", "quiz"], ["library", "Library", "lib"], ...(isAdmin() ? [["admin", "Admin", "shield"]] : []), ["account", user ? "Account" : "Login", "user"]];
   $("#dock").innerHTML = it.map(([h, l, i]) => `<a href="#${h}" class="${v === h || (h === "account" && v === "login") ? "on" : ""}">${ic(i)}<span>${l}</span></a>`).join("");
 }
 function route() {
   const h = location.hash.slice(1) || "home";
-  let v = h.startsWith("p/") ? "detail" : h;
-  if (!["home", "free", "library", "account", "admin", "login"].includes(v) && v !== "detail") v = "home";
+  let v = h.startsWith("p/") ? "detail" : h.startsWith("q/") ? "play" : h;
+  if (!["home", "free", "library", "account", "admin", "login", "quiz", "reset"].includes(v) && v !== "detail" && v !== "play") v = "home";
   document.body.dataset.v = v; dock(); scrollTo(0, 0);
   if (v === "detail") detail(h.slice(2));
-  else ({ home: () => home(0), free: () => home(1), library, account, admin, login: loginPage }[v])();
+  else if (v === "play") play(h.slice(2));
+  else ({ home: () => home(0), free: () => home(1), library, account, admin, login: loginPage, quiz: quizHome, reset: resetPage }[v])();
 }
 $("#q").oninput = e => { q = e.target.value; if (["home", "free"].includes(view())) drawGrid(); else location.hash = "#home"; };
 window.addEventListener("hashchange", route);
 sb.auth.onAuthStateChange((_e, s) => setTimeout(async () => {
+  if (_e === "PASSWORD_RECOVERY") location.hash = "#reset";
   const u = s?.user || null, ch = u?.id !== user?.id, f = first;
   user = u; first = false;
   if (f) await loadProducts();
@@ -202,4 +205,46 @@ sb.auth.onAuthStateChange((_e, s) => setTimeout(async () => {
   if (nx) { localStorage.removeItem("next"); if (location.hash !== nx) { location.hash = nx; return; } }
   if (ch || f) route();
 }, 0));
-  
+
+/* ===== v4: email code, forgot password ===== */
+let ce = "";
+const lmGo = m => { lm = m; ce = ""; loginPage(); };
+loginPage = function () {
+  if (user) return location.hash = "#home";
+  const up = lm === "up", code = lm === "code", fg = lm === "forgot";
+  const T = up ? "Create your account" : code ? "Login with email code" : fg ? "Reset password" : "Welcome back";
+  let b;
+  if (code && ce) b = `<form class="gf" onsubmit="codeVerify(event)"><label>Enter the code sent to ${esc(ce)}<input name="token" inputmode="numeric" autocomplete="one-time-code" required></label><button class="pri">Verify and login</button></form>`;
+  else if (code || fg) b = `<form class="gf" onsubmit="${code ? "codeSend" : "forgotSend"}(event)"><label>Email<input name="email" type="email" required></label><button class="pri">${code ? "Send code" : "Send reset link"}</button></form>`;
+  else b = `<button class="g" onclick="google()"><span class="gl">G</span> Continue with Google</button><div class="or">or use email</div>
+  <form class="gf" onsubmit="emailAuth(event)"><label>Email<input name="email" type="email" required autocomplete="email"></label>
+  <label>Password<input name="password" type="password" minlength="6" required autocomplete="${up ? "new-password" : "current-password"}"></label>
+  ${up ? "" : `<button type="button" class="lnk r" onclick="lmGo('forgot')">Forgot password?</button>`}<button class="pri">${up ? "Sign up" : "Login"}</button></form>
+  <button class="lnk" onclick="lmGo('code')">Login with email code</button>`;
+  app.innerHTML = `<div class="auth"><div class="acard"><div class="alogo">${esc(CFG.STORE)}</div><h1>${T}</h1>${b}
+  <p class="sw">${lm === "in" ? `New here? <button class="lnk" onclick="lmGo('up')">Create account</button>` : `<button class="lnk" onclick="lmGo('in')">Back to login</button>`}</p><a class="sw" href="#home">Continue browsing</a></div></div>`;
+};
+async function codeSend(e) { e.preventDefault(); const em = e.target.elements.email.value.trim(); const { error } = await sb.auth.signInWithOtp({ email: em }); if (error) return toast(error.message); ce = em; toast("Code sent. Check your email."); loginPage(); }
+async function codeVerify(e) { e.preventDefault(); const { error } = await sb.auth.verifyOtp({ email: ce, token: e.target.elements.token.value.trim(), type: "email" }); if (error) toast(error.message); }
+async function forgotSend(e) { e.preventDefault(); const { error } = await sb.auth.resetPasswordForEmail(e.target.elements.email.value.trim(), { redirectTo: location.origin + location.pathname }); toast(error ? error.message : "Reset link sent. Check your email."); }
+function resetPage() { app.innerHTML = `<div class="auth"><div class="acard"><h1>Set new password</h1><form class="gf" onsubmit="setPw(event)"><label>New password<input name="pw" type="password" minlength="6" required></label><button class="pri">Save password</button></form></div></div>`; }
+async function setPw(e) { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: e.target.elements.pw.value }); if (error) return toast(error.message); toast("Password updated"); location.hash = "#home"; }
+
+/* ===== v5: quiz (test / practice / live), selling, account ===== */
+let Q = null, LV = null, OWNQ = new Set(), QL = [];
+loadOwn = async function () {
+  OWN = new Set(); OWNQ = new Set(); if (!user) return;
+  const { data } = await sb.from("orders").select("product_id,quiz_id").eq("status", "paid").eq("user_id", user.id);
+  (data || []).forEach(o => { if (o.product_id) OWN.add(o.product_id); if (o.quiz_id) OWNQ.add(o.quiz_id); });
+};
+const f2 = x => String(+(+x).toFixed(2));
+const mmss = l => Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0");
+const hms = l => Math.floor(l / 3600) + ":" + String(Math.floor(l % 3600 / 60)).padStart(2, "0") + ":" + String(l % 60).padStart(2, "0");
+const L = "ABCD";
+function stopAll() { if (Q) clearInterval(Q.tm); if (LV) { clearInterval(LV.pl); clearInterval(LV.tm); } Q = null; LV = null; }
+function ask(t, m, ok, fn) {
+  const d = document.createElement("div"); d.className = "mdl";
+  d.innerHTML = `<div class="mbox"><h2>${esc(t)}</h2><p class="mute">${m}</p><div class="qn"><button class="out" id="mno">Cancel</button><button class="pri" id="myes">${esc(ok)}</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector("#mno").onclick = () => d.remove();
+  d.querySelector("#myes").onclick = () => { d.remove(); fn(
