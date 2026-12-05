@@ -110,10 +110,10 @@ details{background:var(--tint);border-radius:10px;padding:8px 12px;font-size:13p
 /* Loads the Supabase library from several mirrors (some networks block one of them), then starts the app. */
 function loadJS(srcs){return new Promise((ok,no)=>{let i=0;(function next(){if(i>=srcs.length)return no();const e=document.createElement("script");e.src=srcs[i++];const t=setTimeout(()=>{e.remove();next()},12000);e.onload=()=>{clearTimeout(t);ok()};e.onerror=()=>{clearTimeout(t);next()};document.head.appendChild(e)})()})}
 const showErr=m=>{document.getElementById("app").innerHTML='<p style="padding:20px;line-height:1.6"><b>Something went wrong</b><br>'+m+'</p>'};
-window.onerror=(m,u,l)=>showErr(String(m)+" ("+String(u||"").split("/").pop()+" line "+l+")"+(/end of input|unexpected token/i.test(m)?"<br>The file looks cut off or damaged. Download app.js again and upload the full file (it should have 474 lines, about 38 KB).":""));
+window.onerror=(m,u,l)=>showErr(String(m)+" ("+String(u||"").split("/").pop()+" line "+l+")"+(/end of input|unexpected token/i.test(m)?"<br>The file looks cut off or damaged. Download app1.js, app2.js and app3.js again and upload each full file.":""));
 const V="@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 loadJS(["https://cdn.jsdelivr.net/npm/"+V,"https://fastly.jsdelivr.net/npm/"+V,"https://gcore.jsdelivr.net/npm/"+V,"https://unpkg.com/"+V])
- .then(()=>loadJS(["app.js?v=5"]).catch(()=>showErr("app.js is missing. Upload app.js in the same folder as index.html.")),
+ .then(async()=>{for(const f of ["app1.js","app2.js","app3.js"]){try{await loadJS([f+"?v=6"])}catch(x){return showErr(f+" is missing. Upload app1.js, app2.js and app3.js in the same folder as index.html.")}}},
        ()=>showErr("A required file could not be loaded. Your network may be blocking it. Try another network and reload."));
 </script>
 
