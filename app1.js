@@ -1,10 +1,12 @@
-/* ExamEdge part 1/3 */
+/* ExamEdge part 1/6 */
 /* ExamEdge app v5 */
 const CFG = {
   STORE: "ExamEdge",
   URL: "https://corlgutxogyqgciyvjri.supabase.co",
   KEY: "sb_publishable_zvygHBs2rj73FJE_kndN4Q__eWFp9gs",
-  ADMIN: "sumitingaming@gmail.com"
+  ADMIN: "sumitingaming@gmail.com",
+  AD_SLOT: "",   // AdSense ad unit number (data-ad-slot). Empty = no ads shown
+  AD_TEST: true  // true = test ads. Set false when you go live
 };
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -78,6 +80,7 @@ function home(free) {
   drawGrid();
 }
 function drawGrid() {
+  if (!$("#grid")) return;
   const free = view() === "free", s = q.trim().toLowerCase();
   const l = PS.filter(p => p.active && (!free || p.is_free) && (cat === "All" || p.category === cat) && (!s || (p.name + p.category).toLowerCase().includes(s)));
   $("#grid").innerHTML = l.map(p => `<a class="card" href="#p/${p.id}"><div class="im">${img(p)}${p.is_free ? '<i class="tag">FREE</i>' : off(p) ? `<i class="tag g">${off(p)}% OFF</i>` : ""}</div>
@@ -178,4 +181,5 @@ async function del(id) {
   if (!confirm("Delete this product?")) return;
   const { error } = await sb.from("products").delete().eq("id", id);
   if (error) toast("Can't delete a product that has orders. Hide it instead."); else { await loadProducts(); admin(); }
-}
+    }
+                                                       
