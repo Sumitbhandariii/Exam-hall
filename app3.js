@@ -1,18 +1,5 @@
-/* ExamEdge part 3/3 */
+/* ExamEdge part 3/6 */
 /* ---- test + practice ---- */
-async function play(id) {
-  if (!user) return needLogin("#q/" + id);
-  stopAll(); app.innerHTML = '<p class="mute">Loading...</p>';
-  const { data: z } = await sb.from("quizzes").select("*").eq("id", id).single();
-  if (!z) return app.innerHTML = '<p class="mute">Quiz not found.</p>';
-  if (locked(z)) return app.innerHTML = `<div class="acc"><h2>${esc(z.title)}</h2><p class="mute">This is a paid quiz.</p><button class="pri" onclick="buyQuiz('${id}')">Buy for \u20B9${z.price}</button></div>`;
-  if (z.mode === "live") return liveRoom(z);
-  const { data: qs } = await sb.from("questions").select("*").eq("quiz_id", id).order("pos");
-  if (!qs?.length) return app.innerHTML = '<p class="mute">No questions found.</p>';
-  Q = { z, qs, i: 0, ans: {}, res: {}, seen: new Set(), flag: new Set(), t0: Date.now(), end: Date.now() + z.minutes * 60000, done: 0, sc: 0 };
-  if (z.mode === "test") Q.tm = setInterval(tick, 1000);
-  drawQ();
-}
 function drawQ() {
   const { z, qs, i } = Q, q = qs[i], pr = z.mode === "practice", n = qs.length, r = Q.res[q.id];
   Q.seen.add(i);
@@ -103,33 +90,9 @@ async function liveAns(qid, k) {
   if (error) toast(error.message);
   poll();
 }
-async function drawFinal(lv) {
-  const [a, c] = await Promise.all([sb.from("live_board").select("*").eq("quiz_id", lv.id).order("score", { ascending: false }).order("ms").limit(20), sb.from("live_board").select("*", { count: "exact", head: true }).eq("quiz_id", lv.id)]);
-  app.innerHTML = `<div class="acc"><i class="bd live">LIVE</i><h2>${esc(lv.z.title)}: final results</h2><p class="mute">${c.count || 0} players took part</p></div>${board(a.data)}<div class="qn"><a class="out btn" href="#quiz">All quizzes</a></div>`;
-}
-
 /* ---- admin: create quiz (JSON file or pasted lines), manage ---- */
 const _admin = admin;
 admin = async () => { await _admin(); if (isAdmin()) await quizAdmin(); };
-async function quizAdmin() {
-  const { data } = await sb.from("quizzes").select("*").order("created_at", { ascending: false });
-  app.insertAdjacentHTML("beforeend", `<h2 class="ph">Create quiz</h2><form class="f" onsubmit="saveQuiz(event)">
-  <label>Title<input name="t" required></label>
-  <div class="two"><label>Category<input name="c" placeholder="e.g. SSC"></label>
-  <label>Type<select name="mode" onchange="$('#lvf').hidden=this.value!=='live';$('#mnf').hidden=this.value!=='test'"><option value="test">Test (timer, leaderboard)</option><option value="practice">Practice (instant answer)</option><option value="live">Live (everyone together)</option></select></label></div>
-  <div class="two"><label id="mnf">Time (minutes)<input name="min" type="number" min="1" value="10"></label><label>Price \u20B9 (0 = free)<input name="price" type="number" min="0" value="0"></label></div>
-  <div class="two" id="lvf" hidden><label>Live start time<input name="start" type="datetime-local"></label><label>Seconds per question<input name="qsecs" type="number" min="5" value="20"></label></div>
-  <div class="two"><label>Marks per correct<input name="marks" type="number" min="0.1" step="0.01" value="1"></label>
-  <label class="ck"><input type="checkbox" name="negon" onchange="$('#ngf').hidden=!this.checked"> Negative marking</label></div>
-  <label id="ngf" hidden>Marks cut per wrong answer (0.25 = 4 wrong cut 1 mark)<input name="neg" type="number" min="0" step="0.01" value="0.25"></label>
-  <label class="ck"><input type="checkbox" name="daily"> Show in Daily quiz</label>
-  <label>Questions file (.json)<input name="jf" type="file" accept=".json,.txt,application/json"></label>
-  <label>Or paste questions<textarea name="qs" rows="5" placeholder="Question | A | B | C | D | B | optional explanation"></textarea></label>
-  <details><summary>File format</summary><pre>[{"q":"15% of 200?","o":["20","25","30","35"],"a":"C","e":"optional explanation"}]</pre><p>Or one line per question: Question | A | B | C | D | correct letter | explanation</p></details>
-  <button class="pri">Create quiz</button></form>
-  <h2 class="ph">Quizzes</h2><div class="list">${(data || []).map(z => `<div class="item"><div>${badge(z)} <b>${esc(z.title)}</b><p class="mute">${z.qcount} questions - ${z.price > 0 ? "\u20B9" + z.price : "free"}${z.daily ? " - daily" : ""}${z.active ? "" : " - hidden"}${z.mode === "live" && z.starts_at ? " - " + new Date(z.starts_at).toLocaleString() : ""}</p></div>
-  <div class="acts"><button onclick="qSet('${z.id}',{active:${!z.active}})">${z.active ? "Hide" : "Show"}</button><button onclick="qSet('${z.id}',{daily:${!z.daily}})">${z.daily ? "Not daily" : "Daily"}</button>${z.mode === "live" ? `<button onclick="qResched('${z.id}')">Reschedule</button>` : ""}<button onclick="qDel('${z.id}')">Delete</button></div></div>`).join("") || '<div class="item mute">No quizzes yet.</div>'}</div>`);
-}
 function parseQs(t) {
   t = t.trim(); let rows;
   if (t[0] === "[" || t[0] === "{") { let j = JSON.parse(t); j = Array.isArray(j) ? j : j.questions; rows = j.map(x => ({ q: x.q || x.question, o: x.o || x.options, a: x.a ?? x.answer, e: x.e || x.explanation || null })); }
@@ -142,21 +105,6 @@ function parseQs(t) {
   if (!rows.length) throw new Error("No questions found");
   return rows;
 }
-async function saveQuiz(e) {
-  e.preventDefault(); const E = e.target.elements, b = e.target.querySelector(".pri"); let zid = null;
-  try {
-    const f = E.jf.files[0], rows = parseQs(f ? await f.text() : E.qs.value), mode = E.mode.value;
-    if (mode === "live" && !E.start.value) throw new Error("Choose the live start time");
-    b.disabled = true;
-    const { data: z, error } = await sb.from("quizzes").insert({ title: E.t.value, category: E.c.value || "General", mode, minutes: +E.min.value || 10, marks: +E.marks.value || 1, neg: E.negon.checked ? +E.neg.value || 0 : 0, price: +E.price.value || 0, daily: E.daily.checked, starts_at: mode === "live" ? new Date(E.start.value).toISOString() : null, q_secs: +E.qsecs.value || 20, qcount: rows.length }).select().single();
-    if (error) throw error; zid = z.id;
-    const { data: qs, error: e2 } = await sb.from("questions").insert(rows.map((r, i) => ({ quiz_id: z.id, q: r.q, options: r.o, pos: i, explanation: r.e }))).select();
-    if (e2) throw e2;
-    const { error: e3 } = await sb.from("answer_keys").insert(qs.map(q => ({ question_id: q.id, correct: rows[q.pos].a })));
-    if (e3) throw e3;
-    toast("Quiz created"); admin();
-  } catch (x) { if (zid) await sb.from("quizzes").delete().eq("id", zid); toast(x.message); b.disabled = false; }
-}
 const qSet = async (id, v) => { await sb.from("quizzes").update(v).eq("id", id); admin(); };
 async function qResched(id) {
   const v = prompt("New start time, e.g. 2026-12-10 21:00 (your local time)"); if (!v) return;
@@ -164,23 +112,3 @@ async function qResched(id) {
   await sb.from("live_answers").delete().eq("quiz_id", id);
   await sb.from("quizzes").update({ starts_at: d.toISOString() }).eq("id", id); toast("Rescheduled"); admin();
 }
-async function qDel(id) {
-  if (!confirm("Delete this quiz and its scores?")) return;
-  const { error } = await sb.from("quizzes").delete().eq("id", id);
-  if (error) toast("Can't delete a quiz that has orders. Hide it instead."); else admin();
-}
-
-/* ---- start: runs last, after every part is loaded ---- */
-$("#q").oninput = e => { q = e.target.value; if (["home", "free"].includes(view())) drawGrid(); else location.hash = "#home"; };
-window.addEventListener("hashchange", route);
-sb.auth.onAuthStateChange((_e, s) => setTimeout(async () => {
-  if (_e === "PASSWORD_RECOVERY") location.hash = "#reset";
-  const u = s?.user || null, ch = u?.id !== user?.id, f = first;
-  user = u; first = false;
-  if (f) await loadProducts();
-  if (ch || f) await loadOwn();
-  const nx = user && localStorage.getItem("next");
-  if (nx) { localStorage.removeItem("next"); if (location.hash !== nx) { location.hash = nx; return; } }
-  if (ch || f) route();
-}, 0));
-                                   
