@@ -5,7 +5,7 @@ const CFG = {
   URL: "https://corlgutxogyqgciyvjri.supabase.co",
   KEY: "sb_publishable_zvygHBs2rj73FJE_kndN4Q__eWFp9gs",
   ADMIN: "sumitingaming@gmail.com",
-  AD_SLOT: "",   // AdSense ad unit number (data-ad-slot). Empty = no ads shown
+  AD_SLOT: "7566389897",   // AdSense ad unit number (data-ad-slot). Empty = no ads shown
   AD_TEST: true  // true = test ads. Set false when you go live
 };
 const $ = s => document.querySelector(s), app = $("#app");
