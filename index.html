@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="google-adsense-account" content="ca-pub-8212461864193378">
 <title>ExamEdge &#8211; Notes & eBooks</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -16,8 +17,8 @@ header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;
 #back{display:none;background:none;border:0;font-size:22px;cursor:pointer;padding:0 4px}
 [data-v=detail] #back{display:block}
 #q{flex:1;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-[data-v=library] #q,[data-v=account] #q,[data-v=admin] #q,[data-v=detail] #q,[data-v=quiz] #q,[data-v=play] #q{display:none}
-[data-v=login] header,[data-v=login] #dock,[data-v=detail] #dock,[data-v=reset] header,[data-v=reset] #dock,[data-v=play] #dock{display:none}
+[data-v=library] #q,[data-v=account] #q,[data-v=admin] #q,[data-v=detail] #q,[data-v=quiz] #q,[data-v=play] #q,[data-v=free] #q,[data-v=read] #q{display:none}
+[data-v=login] header,[data-v=read] #dock,[data-v=detail] #dock,[data-v=reset] header,[data-v=reset] #dock,[data-v=play] #dock{display:none}
 main{max-width:1000px;margin:0 auto;padding:14px}
 .mute{color:var(--mute)}
 .ph{font-size:22px;margin:8px 0 10px}
@@ -98,11 +99,21 @@ form.f{display:grid;gap:10px;background:var(--card);border:1px solid var(--line)
 .cd{font-size:44px;font-weight:800;color:var(--brand)}
 .mdl{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:20;padding:20px}.mbox{background:var(--card);border-radius:20px;padding:24px;width:min(100%,380px);display:grid;gap:14px}.mbox h2{font-size:22px}
 details{background:var(--tint);border-radius:10px;padding:8px 12px;font-size:13px}pre{white-space:pre-wrap;font-size:12px}
+.ad{margin:26px 0;text-align:center;min-height:50px}.ad small{display:block;color:var(--mute);font-size:10px;margin-bottom:3px}
+.pv{display:flex;gap:8px;overflow-x:auto;padding:4px 0}.pv img{height:190px;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;background:#fff}
+.zm{display:flex;flex-direction:column;align-items:stretch;padding:0;background:#000d}.zbar{display:flex;gap:8px;padding:10px;justify-content:flex-end}.zbox{flex:1;overflow:auto;padding:0 10px 10px}.zbox img{display:block;margin:0 auto;width:100%;background:#fff}
+.rbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.rbar b{flex:1;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rp{overflow-x:auto}.pgbox{margin:0 auto 10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:#999}.pgbox canvas{display:block;width:100%}
+.pvbox{display:flex;gap:6px;overflow-x:auto}.thw{flex:none;text-align:center;font-size:11px}.th{border:2px solid var(--line);border-radius:6px;cursor:pointer;display:block}.th.on{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
+.rv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}.rv .opt{margin:6px 0;cursor:default}
+.bd.per{background:#fef3c7;color:#92400e}
 </style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8212461864193378" crossorigin="anonymous"></script>
 </head>
 <body data-v="home">
 <header><button id="back" onclick="history.back()" aria-label="Back">&#8592;</button><a class="logo" href="#home" id="logo"></a><input id="q" type="search" placeholder="Search notes, ebooks&#8230;"></header>
 <main id="app"><p class="mute" style="padding:20px">Loading&#8230;</p></main>
+<div id="adq"></div>
 <nav id="dock"></nav>
 <div id="toast" role="status"></div>
 
@@ -110,10 +121,10 @@ details{background:var(--tint);border-radius:10px;padding:8px 12px;font-size:13p
 /* Loads the Supabase library from several mirrors (some networks block one of them), then starts the app. */
 function loadJS(srcs){return new Promise((ok,no)=>{let i=0;(function next(){if(i>=srcs.length)return no();const e=document.createElement("script");e.src=srcs[i++];const t=setTimeout(()=>{e.remove();next()},12000);e.onload=()=>{clearTimeout(t);ok()};e.onerror=()=>{clearTimeout(t);next()};document.head.appendChild(e)})()})}
 const showErr=m=>{document.getElementById("app").innerHTML='<p style="padding:20px;line-height:1.6"><b>Something went wrong</b><br>'+m+'</p>'};
-window.onerror=(m,u,l)=>showErr(String(m)+" ("+String(u||"").split("/").pop()+" line "+l+")"+(/end of input|unexpected token/i.test(m)?"<br>The file looks cut off or damaged. Download app1.js, app2.js and app3.js again and upload each full file.":""));
+window.onerror=(m,u,l)=>showErr(String(m)+" ("+String(u||"").split("/").pop()+" line "+l+")"+(/end of input|unexpected token/i.test(m)?"<br>The file looks cut off or damaged. Download all the .js files again and upload each full file.":""));
 const V="@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 loadJS(["https://cdn.jsdelivr.net/npm/"+V,"https://fastly.jsdelivr.net/npm/"+V,"https://gcore.jsdelivr.net/npm/"+V,"https://unpkg.com/"+V])
- .then(async()=>{for(const f of ["app1.js","app2.js","app3.js"]){try{await loadJS([f+"?v=6"])}catch(x){return showErr(f+" is missing. Upload app1.js, app2.js and app3.js in the same folder as index.html.")}}},
+ .then(async()=>{for(const f of ["app1.js","app2.js","app3.js","app4.js","app5.js","start.js"]){try{await loadJS([f+"?v=7"])}catch(x){return showErr(f+" is missing. Upload app1.js to app5.js and start.js in the same folder as index.html.")}}},
        ()=>showErr("A required file could not be loaded. Your network may be blocking it. Try another network and reload."));
 </script>
 
