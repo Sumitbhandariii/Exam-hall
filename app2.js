@@ -1,4 +1,4 @@
-/* ExamEdge part 2/3 */
+/* ExamEdge part 2/6 */
 /* ---------- router ---------- */
 function dock() {
   const v = view(), it = [["home", "Home", "home"], ["free", "Free", "free"], ["quiz", "Quiz", "quiz"], ["library", "Library", "lib"], ...(isAdmin() ? [["admin", "Admin", "shield"]] : []), ["account", user ? "Account" : "Login", "user"]];
@@ -6,11 +6,12 @@ function dock() {
 }
 function route() {
   const h = location.hash.slice(1) || "home";
-  let v = h.startsWith("p/") ? "detail" : h.startsWith("q/") ? "play" : h;
-  if (!["home", "free", "library", "account", "admin", "login", "quiz", "reset"].includes(v) && v !== "detail" && v !== "play") v = "home";
+  let v = h.startsWith("p/") ? "detail" : h.startsWith("q/") ? "play" : h.startsWith("read/") ? "read" : h;
+  if (!["home", "free", "library", "account", "admin", "login", "quiz", "reset"].includes(v) && v !== "detail" && v !== "play" && v !== "read") v = "home";
   document.body.dataset.v = v; dock(); scrollTo(0, 0);
   if (v === "detail") detail(h.slice(2));
   else if (v === "play") play(h.slice(2));
+  else if (v === "read") readPdf(h.slice(5));
   else ({ home: () => home(0), free: () => home(1), library, account, admin, login: loginPage, quiz: quizHome, reset: resetPage }[v])();
 }
 /* ===== v4: email code, forgot password ===== */
@@ -79,15 +80,6 @@ const board = b => `<div class="list">${(b || []).map((r, i) => `<div class="ite
 const badge = z => `<i class="bd ${z.mode}">${z.mode === "live" ? "LIVE" : z.mode === "practice" ? "PRACTICE" : "TEST"}</i>`;
 const locked = z => z.price > 0 && !OWNQ.has(z.id) && !isAdmin();
 const qItem = z => `<div class="item"><div>${badge(z)} <b>${esc(z.title)}</b><p class="mute">${esc(z.category)} - ${z.qcount} questions - ${z.mode === "live" && z.starts_at ? new Date(z.starts_at).toLocaleString() : z.mode === "test" ? z.minutes + " min" : "no timer"}${+z.neg ? " - negative " + f2(z.neg) : ""} - ${z.price > 0 ? "\u20B9" + z.price : "FREE"}</p></div><button class="pri sm" onclick="openQ('${z.id}')">${locked(z) ? "Buy" : z.mode === "live" ? "Join" : "Start"}</button></div>`;
-async function quizHome() {
-  app.innerHTML = `<h2 class="ph">Quiz</h2><div id="qd"></div><h2 class="ph">All quizzes</h2><div id="ql"></div><h2 class="ph">Top scorers</h2><div id="ob"></div>`;
-  const [a, b] = await Promise.all([sb.from("quizzes").select("*").eq("active", true).order("created_at", { ascending: false }), sb.from("overall_board").select("*").order("points", { ascending: false }).limit(10)]);
-  QL = a.data || []; const d = QL.filter(z => z.daily);
-  $("#qd").innerHTML = d.length ? `<div class="list">${d.map(qItem).join("")}</div>` : "";
-  if (!d.length) $("#qd").previousElementSibling.remove();
-  $("#ql").innerHTML = `<div class="list">${QL.map(qItem).join("") || '<div class="item mute">No quizzes yet.</div>'}</div>`;
-  $("#ob").innerHTML = board(b.data);
-}
 function openQ(id) {
   if (!user) return needLogin("#q/" + id);
   const z = QL.find(x => x.id === id);
@@ -104,7 +96,7 @@ async function buyQuiz(id) {
     prefill: { email: user.email }, theme: { color: "#4f46e5" },
     handler: async r => {
       const v = await sb.functions.invoke("razorpay", { body: { action: "verify", order_id: r.razorpay_order_id, payment_id: r.razorpay_payment_id, signature: r.razorpay_signature } });
-      if (v.data?.ok) { await loadOwn(); toast("Payment successful"); location.hash = "#q/" + id; } else toast("Payment could not be verified. Contact support.");
+      if (v.data?.ok) { await loadOwn(); toast("Payment successful"); play(id); } else toast("Payment could not be verified. Contact support.");
     }
   }).open();
-  }
+                     }
