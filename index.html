@@ -124,7 +124,7 @@ const showErr=m=>{document.getElementById("app").innerHTML='<p style="padding:20
 window.onerror=(m,u,l)=>showErr(String(m)+" ("+String(u||"").split("/").pop()+" line "+l+")"+(/end of input|unexpected token/i.test(m)?"<br>The file looks cut off or damaged. Download all the .js files again and upload each full file.":""));
 const V="@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 loadJS(["https://cdn.jsdelivr.net/npm/"+V,"https://fastly.jsdelivr.net/npm/"+V,"https://gcore.jsdelivr.net/npm/"+V,"https://unpkg.com/"+V])
- .then(async()=>{for(const f of ["app1.js","app2.js","app3.js","app4.js","app5.js","start.js"]){try{await loadJS([f+"?v=7"])}catch(x){return showErr(f+" is missing. Upload app1.js to app5.js and start.js in the same folder as index.html.")}}},
+ .then(async()=>{for(const f of ["app1.js","app2.js","app3.js","app4.js","app5.js","r2.js","start.js"]){try{await loadJS([f+"?v=7"])}catch(x){return showErr(f+" is missing. Upload all the .js files in the same folder as index.html.")}}},
        ()=>showErr("A required file could not be loaded. Your network may be blocking it. Try another network and reload."));
 </script>
 
