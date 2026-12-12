@@ -1,4 +1,4 @@
-/* ExamEdge part 4/6: quiz pages, library, free corner */
+/* Exam's Target part 4/6: quiz pages, library, free corner */
 const PER = { daily: 1, weekly: 7, monthly: 30 };
 const pb = z => z.period && z.period !== "normal" ? `<i class="bd per">${z.period.toUpperCase()}</i> ` : "";
 const alive = z => !z.expires_at || new Date(z.expires_at) > new Date();
@@ -48,12 +48,14 @@ async function play(id) {
     sb.from(lv ? "live_board" : "quiz_board").select("*").eq("quiz_id", id).order("score", { ascending: false }).order(lv ? "ms" : "secs").limit(3),
     user ? sb.from("attempts").select("score,total").eq("quiz_id", id).order("score", { ascending: false }).limit(1) : { data: [] }]);
   const m = mine.data?.[0];
-  const act = locked(z) ? `<button class="pri" onclick="${user ? `buyQuiz('${id}')` : `needLogin('#q/${id}')`}">Buy for \u20B9${z.price}</button>`
-    : once && m ? `<p class="mute">You already attempted this quiz. Your score: <b>${f2(m.score)}/${f2(m.total)}</b></p>`
-    : `<button class="pri" onclick="startQ()">${lv ? "Open live room" : z.mode === "practice" ? "Start practice" : "Start quiz"}</button>`;
+  const chk = user && z.mode !== "practice" ? (await sb.rpc("attempt_check", { p_quiz: id })).data : null;
+  const act = z.course_id && locked(z) ? `<p class="mute">This quiz is part of a course.</p><button class="pri" onclick="location.hash='#course/${z.course_id}'">View course</button>`
+    : locked(z) ? `<button class="pri" onclick="${user ? `buyQuiz('${id}')` : `needLogin('#q/${id}')`}">Buy for \u20B9${z.price}</button>`
+    : chk ? `<p class="mute">${m ? "Your score: <b>" + f2(m.score) + "/" + f2(m.total) + "</b>. " : ""}${esc(chk)}</p>${/pass/i.test(chk) ? `<button class="pri" onclick="passPopup('${z.course_id || ""}')">Get a pass to re-attempt</button>` : ""}`
+    : `<button class="pri" onclick="startQ()">${lv ? "Open live room" : m ? "Re-attempt" : z.mode === "practice" ? "Start practice" : "Start quiz"}</button>`;
   app.innerHTML = `<div class="qh"><span>${badge(z)} ${pb(z)}</span><span class="mute">${esc(z.category)}${z.pyq ? " - PYQ" : ""}</span></div><h1 class="t">${esc(z.title)}</h1>
   <ul class="feat"><li>${z.qcount} questions${z.mode === "test" ? ", " + z.minutes + " minutes" : lv ? ", " + z.q_secs + " seconds each" : ", instant answer after each question"}</li>
-  <li>${f2(z.marks)} mark per correct answer${+z.neg ? ", minus " + f2(z.neg) + " per wrong answer" : ", no negative marking"}</li>${lv ? `<li>${liveSt(z)}</li>` : ""}${once ? "<li>Only one attempt allowed</li>" : ""}${z.expires_at ? `<li>Available until ${new Date(z.expires_at).toLocaleString()}</li>` : ""}<li>${z.price > 0 ? "\u20B9" + z.price : "Free"}</li></ul>
+  <li>${f2(z.marks)} mark per correct answer${+z.neg ? ", minus " + f2(z.neg) + " per wrong answer" : ", no negative marking"}</li>${lv ? `<li>${liveSt(z)}</li>` : ""}${z.mode !== "practice" ? `<li>${z.reattempt === "none" ? "Re-attempt not allowed" : "Re-attempt: " + (z.reattempt === "pass" ? "pass holders only" : "everyone") + ", up to " + z.max_reattempts}</li>` : ""}${z.expires_at ? `<li>Available until ${new Date(z.expires_at).toLocaleString()}</li>` : ""}<li>${z.price > 0 ? "\u20B9" + z.price : "Free"}</li></ul>
   <div class="acc">${act}</div><h2 class="ph">Top 3</h2>${board(bd.data)}${adBox()}${isAdmin() ? `<div class="acc"><button class="out" onclick="qDel('${id}')">Delete this quiz</button></div>` : ""}`;
 }
 async function startQ() {
@@ -84,7 +86,7 @@ async function drawFinal(lv) {
 }
 async function liveReplay(id) {
   const { data, error } = await sb.rpc("live_replay", { p_quiz: id });
-  if (error) return toast(error.message);
+  if (error) return /pass/i.test(error.message) ? passPopup(QI?.course_id || "") : toast(error.message);
   beginQ({ ...QI, mode: "test", minutes: Math.max(1, Math.ceil(data.length * QI.q_secs / 60)) }, data);
 }
 
@@ -93,7 +95,7 @@ let lf = { t: "all", c: "All" }, LZ = [];
 const setLT = v => { lf.t = v; library(true); }, setLC = v => { lf.c = v; library(true); };
 async function library(keep) {
   if (!user) return needLogin("#library");
-  if (!keep) { lf = { t: "all", c: "All" }; app.innerHTML = '<h2 class="ph">My Library</h2><p class="mute">Loading...</p>'; LZ = OWNQ.size ? ((await sb.from("quizzes").select("*").in("id", [...OWNQ])).data || []) : []; }
+  if (!keep) { lf = { t: "all", c: "All" }; app.innerHTML = '<h2 class="ph">My Library</h2><p class="mute">Loading...</p>'; LZ = await ownedQuizzes(); }
   const items = [...PS.filter(p => OWN.has(p.id)).map(p => ({ k: "pdf", p, cat: p.category, ty: "PDF" })), ...LZ.map(z => ({ k: "quiz", z, cat: z.category, ty: z.mode === "test" ? "TEST" : z.mode === "live" ? "LIVE" : "QUIZ" }))];
   const types = ["all", ...new Set(items.map(i => i.ty))], cats = ["All", ...new Set(items.map(i => i.cat))];
   const l = items.filter(i => (lf.t === "all" || i.ty === lf.t) && (lf.c === "All" || i.cat === lf.c));
@@ -123,7 +125,9 @@ async function quizAdmin() {
   <div class="two"><label>Category<input name="c" placeholder="e.g. SSC, Hindi"></label>
   <label>Type<select name="mode" onchange="$('#lvf').hidden=this.value!=='live';$('#mnf').hidden=this.value!=='test'"><option value="test">Test (timer, leaderboard)</option><option value="practice">Practice (instant answer)</option><option value="live">Live (everyone together)</option></select></label></div>
   <label>Repeat type<select name="period"><option value="normal">Normal (stays until you delete it)</option><option value="daily">Daily (one attempt, deleted after 24 hours)</option><option value="weekly">Weekly (one attempt, deleted after 7 days)</option><option value="monthly">Monthly (one attempt, deleted after 30 days)</option></select></label>
-  <div class="two"><label id="mnf">Time (minutes)<input name="min" type="number" min="1" value="10"></label><label>Price \u20B9 (0 = free)<input name="price" type="number" min="0" value="0"></label></div>
+  <div class="two"><label id="mnf">Time (minutes)<input name="min" type="number" min="1" value="10"></label><label>Add to course<select name="course">${courseOpts()}</select></label></div>
+  <div class="two"><label>Course topic (category)<input name="section" placeholder="e.g. Hindi, Maths"></label><label>Re-attempt<select name="reat"><option value="pass">Pass holders only</option><option value="all">Everyone</option><option value="none">Not allowed</option></select></label></div>
+  <label>Max re-attempts after the first attempt<input name="maxr" type="number" min="0" value="3"></label>
   <div class="two" id="lvf" hidden><label>Live start time<input name="start" type="datetime-local"></label><label>Seconds per question<input name="qsecs" type="number" min="5" value="20"></label></div>
   <div class="two"><label>Marks per correct<input name="marks" type="number" min="0.1" step="0.01" value="1"></label>
   <label class="ck"><input type="checkbox" name="negon" onchange="$('#ngf').hidden=!this.checked"> Negative marking</label></div>
@@ -143,7 +147,7 @@ async function saveQuiz(e) {
     if (mode === "live" && !E.start.value) throw new Error("Choose the live start time");
     b.disabled = true;
     const base = mode === "live" ? new Date(E.start.value) : new Date();
-    const { data: z, error } = await sb.from("quizzes").insert({ title: E.t.value, category: E.c.value || "General", mode, period: per, pyq: E.pyq.checked, expires_at: PER[per] ? new Date(+base + PER[per] * 864e5).toISOString() : null, minutes: +E.min.value || 10, marks: +E.marks.value || 1, neg: E.negon.checked ? +E.neg.value || 0 : 0, price: +E.price.value || 0, starts_at: mode === "live" ? base.toISOString() : null, q_secs: +E.qsecs.value || 20, qcount: rows.length }).select().single();
+    const { data: z, error } = await sb.from("quizzes").insert({ title: E.t.value, category: E.c.value || "General", mode, period: per, pyq: E.pyq.checked, expires_at: PER[per] ? new Date(+base + PER[per] * 864e5).toISOString() : null, minutes: +E.min.value || 10, marks: +E.marks.value || 1, neg: E.negon.checked ? +E.neg.value || 0 : 0, price: 0, course_id: E.course.value || null, section: E.section.value.trim() || null, reattempt: E.reat.value, max_reattempts: +E.maxr.value || 0, starts_at: mode === "live" ? base.toISOString() : null, q_secs: +E.qsecs.value || 20, qcount: rows.length }).select().single();
     if (error) throw error; zid = z.id;
     const { data: qs, error: e2 } = await sb.from("questions").insert(rows.map((r, i) => ({ quiz_id: z.id, q: r.q, options: r.o, pos: i, explanation: r.e }))).select();
     if (e2) throw e2;
@@ -157,4 +161,5 @@ async function qDel(id) {
   const { error } = await sb.from("quizzes").delete().eq("id", id);
   if (error) return toast(error.message);
   toast("Quiz deleted"); location.hash === "#admin" ? admin() : location.hash = "#quiz";
-}
+                                                                                                                                        }
+    
