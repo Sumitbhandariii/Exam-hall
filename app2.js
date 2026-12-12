@@ -1,18 +1,19 @@
-/* ExamEdge part 2/6 */
+/* Exam's Target part 2/6 */
 /* ---------- router ---------- */
 function dock() {
-  const v = view(), it = [["home", "Home", "home"], ["free", "Free", "free"], ["quiz", "Quiz", "quiz"], ["library", "Library", "lib"], ...(isAdmin() ? [["admin", "Admin", "shield"]] : []), ["account", user ? "Account" : "Login", "user"]];
+  const v = view(), it = [["home", "Home", "home"], ["free", "Free", "free"], ["courses", "Courses", "course"], ["quiz", "Quiz", "quiz"], ["library", "Library", "lib"], ...(isAdmin() ? [["admin", "Admin", "shield"]] : []), ["account", user ? "Account" : "Login", "user"]];
   $("#dock").innerHTML = it.map(([h, l, i]) => `<a href="#${h}" class="${v === h || (h === "account" && v === "login") ? "on" : ""}">${ic(i)}<span>${l}</span></a>`).join("");
 }
 function route() {
   const h = location.hash.slice(1) || "home";
-  let v = h.startsWith("p/") ? "detail" : h.startsWith("q/") ? "play" : h.startsWith("read/") ? "read" : h;
-  if (!["home", "free", "library", "account", "admin", "login", "quiz", "reset"].includes(v) && v !== "detail" && v !== "play" && v !== "read") v = "home";
+  let v = h.startsWith("p/") ? "detail" : h.startsWith("q/") ? "play" : h.startsWith("read/") ? "read" : h.startsWith("course/") ? "course" : h;
+  if (!["home", "free", "library", "account", "admin", "login", "quiz", "reset", "courses", "cart"].includes(v) && v !== "detail" && v !== "play" && v !== "read" && v !== "course") v = "home";
   document.body.dataset.v = v; dock(); scrollTo(0, 0);
   if (v === "detail") detail(h.slice(2));
   else if (v === "play") play(h.slice(2));
   else if (v === "read") readPdf(h.slice(5));
-  else ({ home: () => home(0), free: () => home(1), library, account, admin, login: loginPage, quiz: quizHome, reset: resetPage }[v])();
+  else if (v === "course") coursePage(h.slice(7));
+  else ({ home: () => home(0), free: () => home(1), library, account, admin, login: loginPage, quiz: quizHome, reset: resetPage, courses: coursesPage, cart: cartPage }[v])();
 }
 /* ===== v4: email code, forgot password ===== */
 let ce = "";
@@ -49,7 +50,7 @@ const f2 = x => String(+(+x).toFixed(2));
 const mmss = l => Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0");
 const hms = l => Math.floor(l / 3600) + ":" + String(Math.floor(l % 3600 / 60)).padStart(2, "0") + ":" + String(l % 60).padStart(2, "0");
 const L = "ABCD";
-function stopAll() { if (Q) clearInterval(Q.tm); if (LV) { clearInterval(LV.pl); clearInterval(LV.tm); } Q = null; LV = null; }
+function stopAll() { if (Q) clearInterval(Q.tm); if (LV) { clearInterval(LV.pl); clearInterval(LV.tm); clearTimeout(LV.nx); } Q = null; LV = null; }
 function ask(t, m, ok, fn) {
   const d = document.createElement("div"); d.className = "mdl";
   d.innerHTML = `<div class="mbox"><h2>${esc(t)}</h2><p class="mute">${m}</p><div class="qn"><button class="out" id="mno">Cancel</button><button class="pri" id="myes">${esc(ok)}</button></div></div>`;
@@ -76,9 +77,9 @@ async function saveName(e) {
 }
 
 /* ---- quiz list ---- */
-const board = b => `<div class="list">${(b || []).map((r, i) => `<div class="item"><span>${i + 1}. <b>${esc(r.display_name)}</b></span><span>${r.points != null ? f2(r.points) + " pts" : f2(r.score) + (r.total != null ? "/" + f2(r.total) : "") + (r.answered != null ? " - " + r.correct + "/" + r.answered + " correct" : "") + (r.secs != null ? " - " + r.secs + "s" : "")}</span></div>`).join("") || '<div class="item mute">No scores yet.</div>'}</div>`;
+const board = b => `<div class="list">${(b || []).map((r, i) => `<div class="item"><span class="bl">${av(r.avatar_url, r.display_name)}${i + 1}. <b>${esc(r.display_name)}</b></span><span>${r.points != null ? f2(r.points) + " pts" : f2(r.score) + (r.total != null ? "/" + f2(r.total) : "") + (r.answered != null ? " - " + r.correct + "/" + r.answered + " correct" : "") + (r.secs != null ? " - " + r.secs + "s" : "")}</span></div>`).join("") || '<div class="item mute">No scores yet.</div>'}</div>`;
 const badge = z => `<i class="bd ${z.mode}">${z.mode === "live" ? "LIVE" : z.mode === "practice" ? "PRACTICE" : "TEST"}</i>`;
-const locked = z => z.price > 0 && !OWNQ.has(z.id) && !isAdmin();
+const locked = z => !isAdmin() && ((z.course_id && !(typeof memOf === "function" && memOf(z.course_id))) || (!z.course_id && z.price > 0 && !OWNQ.has(z.id)));
 const qItem = z => `<div class="item"><div>${badge(z)} <b>${esc(z.title)}</b><p class="mute">${esc(z.category)} - ${z.qcount} questions - ${z.mode === "live" && z.starts_at ? new Date(z.starts_at).toLocaleString() : z.mode === "test" ? z.minutes + " min" : "no timer"}${+z.neg ? " - negative " + f2(z.neg) : ""} - ${z.price > 0 ? "\u20B9" + z.price : "FREE"}</p></div><button class="pri sm" onclick="openQ('${z.id}')">${locked(z) ? "Buy" : z.mode === "live" ? "Join" : "Start"}</button></div>`;
 function openQ(id) {
   if (!user) return needLogin("#q/" + id);
@@ -99,4 +100,5 @@ async function buyQuiz(id) {
       if (v.data?.ok) { await loadOwn(); toast("Payment successful"); play(id); } else toast("Payment could not be verified. Contact support.");
     }
   }).open();
-                     }
+                                                                                                                                                                                                                                                                                  }
+             
