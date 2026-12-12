@@ -31,9 +31,7 @@ async function readPdf(id) {
   app.innerHTML = '<p class="mute">Opening...</p>';
   try {
     await loadPdfJs();
-    const { data, error } = await sb.storage.from("files").createSignedUrl(p.file_path, 900);
-    if (error) throw error;
-    const pdf = await pdfjsLib.getDocument(data.signedUrl).promise;
+    const pdf = await pdfjsLib.getDocument(await fileUrl(p, false)).promise;
     RD = { pdf, z: 1, n: pdf.numPages, nm: user.email };
   } catch (x) { return app.innerHTML = `<p class="mute">Could not open this file: ${esc(x.message || x)}</p><a class="out btn" href="#library">Back</a>`; }
   app.innerHTML = `<div class="rbar"><button class="out sm" onclick="history.back()">Back</button><b>${esc(p.name)}</b><span><button class="out sm" onclick="rz(-0.25)">-</button> <button class="out sm" onclick="rz(0.25)">+</button></span></div><div id="rp" class="rp"></div>`;
@@ -116,7 +114,7 @@ async function save(ev) {
     if (E.cover.files[0]) row.cover_url = sb.storage.from("covers").getPublicUrl(await up("covers", E.cover.files[0])).data.publicUrl;
     const fl = E.file.files[0];
     if (fl) {
-      row.file_path = await up("files", fl);
+      row.file_path = await upFile(fl, b);
       const pgs = [...new Set((E.pv?.value || "").split(/[ ,]+/).map(Number).filter(n => n > 0))].sort((a, c) => a - c).slice(0, 3);
       if (pgs.length) { b.textContent = "Making preview..."; row.preview_urls = await makePreviews(fl, pgs); } else row.preview_urls = null;
     }
@@ -124,4 +122,4 @@ async function save(ev) {
     if (r.error) throw r.error;
     toast(editId ? "Saved" : "Published"); editId = null; await loadProducts(); admin();
   } catch (x) { toast(x.message); b.disabled = false; b.textContent = lbl; }
-      }
+}
