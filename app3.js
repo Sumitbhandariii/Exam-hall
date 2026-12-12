@@ -1,4 +1,4 @@
-/* ExamEdge part 3/6 */
+/* Exam's Target part 3/6 */
 /* ---- test + practice ---- */
 function drawQ() {
   const { z, qs, i } = Q, q = qs[i], pr = z.mode === "practice", n = qs.length, r = Q.res[q.id];
@@ -44,7 +44,7 @@ async function finish() {
   if (z.mode === "practice") return app.innerHTML = `<div class="acc"><div class="av" ${big}>${Q.sc}/${n}</div><h2>Practice complete</h2><p class="mute">${Math.round(Q.sc / n * 100)}% correct</p></div><div class="qn"><a class="out btn" href="#quiz">All quizzes</a><button class="pri" onclick="play('${z.id}')">Practice again</button></div>`;
   app.innerHTML = '<p class="mute">Checking answers...</p>';
   const { data, error } = await sb.rpc("submit_attempt", { p_quiz: z.id, p_answers: Q.ans, p_secs: secs });
-  if (error) { toast(error.message); return location.hash = "#quiz"; }
+  if (error) { if (/pass/i.test(error.message)) { passPopup(z.course_id || ""); return play(z.id); } toast(error.message); return location.hash = "#quiz"; }
   const { data: b } = await sb.from("quiz_board").select("*").eq("quiz_id", z.id).order("score", { ascending: false }).order("secs").limit(10);
   app.innerHTML = `<div class="acc"><div class="av" ${big}>${f2(data.score)}/${f2(data.total)}</div><h2>Quiz complete</h2><p class="mute">Correct ${data.correct} - Wrong ${data.wrong} - Skipped ${data.skipped} - ${secs}s${+z.neg ? " - negative marking " + f2(z.neg) + " per wrong" : ""}</p></div>
   <h2 class="ph">Top 10: ${esc(z.title)}</h2>${board(b)}<div class="qn"><a class="out btn" href="#quiz">All quizzes</a><button class="pri" onclick="play('${z.id}')">Try again</button></div>`;
@@ -82,7 +82,7 @@ function drawLive() {
     return `<button class="opt ${c}" ${ans || rev ? "disabled" : ""} onclick="liveAns('${q.id}',${k})">${L[k]}. ${esc(o)}${ct != null ? ` <span class="mute">- ${ct} (${Math.round(ct / tot * 100)}%)</span>` : ""}</button>`; }).join("")}
   ${!ans && !rev ? `<p class="mute">Answer before the timer ends.</p>` : ""}${ans && !rev ? `<p class="mute">Answer locked. Waiting for the others...</p>` : ""}
   ${rev && !ans ? `<p class="mute">You did not answer this one.</p>` : ""}${rev && s.exp ? `<p class="exp">${esc(s.exp)}</p>` : ""}
-  ${s.feed ? `<h2 class="ph">Live answers</h2><div class="list">${s.feed.map(f => `<div class="item"><span>${esc(f.name)}</span><b>${L[f.choice]}</b></div>`).join("")}</div>` : ""}`;
+  ${s.feed ? `<h2 class="ph">Live answers</h2><div class="list">${s.feed.map(f => `<div class="item"><span class="bl">${av(f.av, f.name)}${esc(f.name)}</span><b>${L[f.choice]}</b></div>`).join("")}</div>` : ""}`;
   liveTick();
 }
 async function liveAns(qid, k) {
@@ -111,4 +111,5 @@ async function qResched(id) {
   const d = new Date(v.replace(" ", "T")); if (isNaN(d)) return toast("Wrong format");
   await sb.from("live_answers").delete().eq("quiz_id", id);
   await sb.from("quizzes").update({ starts_at: d.toISOString() }).eq("id", id); toast("Rescheduled"); admin();
-}
+  }
+                                                                         
