@@ -1,7 +1,7 @@
-/* ExamEdge part 5/6: ads, PDF reader, PDF preview */
+/* Exam's Target part 5/6: ads, PDF reader, PDF preview */
 /* ---- AdSense banners (test ads while CFG.AD_TEST is true) ---- */
 function adBox() {
-  if (!CFG.AD_SLOT) return "";
+  if (!CFG.AD_SLOT || HASPASS) return "";
   return `<div class="ad"><small>Advertisement</small><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8212461864193378" data-ad-slot="${CFG.AD_SLOT}" data-ad-format="auto" data-full-width-responsive="true" ${CFG.AD_TEST ? 'data-adtest="on"' : ""}></ins></div>`;
 }
 function adPush(root) {
@@ -59,7 +59,7 @@ detail = function (id) {
   _detail(id);
   const p = PS.find(x => x.id === id); if (!p) return;
   const own = OWN.has(p.id) || isAdmin(), b = $(".bar .pri");
-  if (b && (own || p.is_free)) { const w = document.createElement("div"); w.className = "acts"; b.replaceWith(w); w.innerHTML = `<button class="out" onclick="location.hash='#read/${p.id}'">Read online</button>`; w.append(b); }
+  if (b && (own || p.is_free)) { const w = document.createElement("div"); w.className = "dacts"; b.replaceWith(w); w.innerHTML = `<button class="out" onclick="location.hash='#read/${p.id}'">Read online</button>`; w.append(b); }
   const h = $(".desc")?.previousElementSibling;
   if (h && !own && p.preview_urls?.length) h.insertAdjacentHTML("beforebegin", `<h2 class="ph">Free preview</h2><div class="pv">${p.preview_urls.map(u => `<img src="${esc(u)}" alt="" onclick="pvOpen(this.src)">`).join("")}</div><p class="mute">Tap a page to zoom. Buy to read the full file.</p>`);
   app.insertAdjacentHTML("beforeend", adBox());
@@ -96,10 +96,12 @@ async function pickThumbs(file) {
   }
 }
 function prodExtras() {
-  const f = document.querySelector("form.f"), e = PS.find(x => x.id === editId) || {};
+  const f = document.querySelector('form[onsubmit^="save("]'), e = PS.find(x => x.id === editId) || {};
   if (!f || f.elements.pyq) return;
   f.elements.file.closest("label").insertAdjacentHTML("afterend", `<label class="ck"><input type="checkbox" name="pyq" ${e.pyq ? "checked" : ""}> PYQ (previous year questions)</label>
-  <label>Free preview pages, max 3 (example: 1,2)<input name="pv" id="pvin" placeholder="Empty = no preview"></label><div id="pvbox" class="pvbox"></div>`);
+  <label>Free preview pages, max 3 (example: 1,2)<input name="pv" id="pvin" placeholder="Empty = no preview"></label><div id="pvbox" class="pvbox"></div>
+  <label>Add to course<select name="course">${courseOpts()}</select></label><label>Course topic (category)<input name="section" value="${esc(e.section || "")}" placeholder="e.g. Hindi, Maths"></label>`);
+  f.elements.course.value = e.course_id || "";
   f.elements.file.onchange = ev => { const fl = ev.target.files[0]; if (fl && /pdf$/i.test(fl.name)) pickThumbs(fl).catch(() => $("#pvbox").textContent = "Pages could not be shown. Type page numbers above."); };
 }
 const _a2 = admin; admin = async () => { await _a2(); if (isAdmin()) prodExtras(); };
@@ -110,7 +112,7 @@ async function save(ev) {
   try {
     const up = async (bk, fl) => { const p = crypto.randomUUID() + "." + fl.name.split(".").pop(); const { error } = await sb.storage.from(bk).upload(p, fl); if (error) throw error; return p; };
     const fr = E.free.checked;
-    const row = { name: E.pname.value, description: E.desc.value, category: E.cat.value || "General", is_free: fr, price: fr ? 0 : +E.price.value, mrp: +E.mrp.value || null, pyq: !!E.pyq?.checked };
+    const row = { name: E.pname.value, description: E.desc.value, category: E.cat.value || "General", is_free: fr, price: fr ? 0 : +E.price.value, mrp: +E.mrp.value || null, pyq: !!E.pyq?.checked, course_id: E.course?.value || null, section: E.section?.value.trim() || null };
     if (E.cover.files[0]) row.cover_url = sb.storage.from("covers").getPublicUrl(await up("covers", E.cover.files[0])).data.publicUrl;
     const fl = E.file.files[0];
     if (fl) {
@@ -122,4 +124,4 @@ async function save(ev) {
     if (r.error) throw r.error;
     toast(editId ? "Saved" : "Published"); editId = null; await loadProducts(); admin();
   } catch (x) { toast(x.message); b.disabled = false; b.textContent = lbl; }
-}
+                                          }
