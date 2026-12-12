@@ -1,7 +1,7 @@
-/* ExamEdge part 1/6 */
-/* ExamEdge app v5 */
+/* Exam's Target part 1/6 */
+/* Exam's Target app v5 */
 const CFG = {
-  STORE: "ExamEdge",
+  STORE: "Exam's Target",
   URL: "https://corlgutxogyqgciyvjri.supabase.co",
   KEY: "sb_publishable_zvygHBs2rj73FJE_kndN4Q__eWFp9gs",
   ADMIN: "sumitingaming@gmail.com",
@@ -11,7 +11,7 @@ const CFG = {
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = m => { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._x); t._x = setTimeout(() => t.style.display = "none", 3500); };
-$("#logo").textContent = CFG.STORE;
+$("#logo").innerHTML = '<span class="r">Exam\'s</span> Target';
 const sb = supabase.createClient(CFG.URL, CFG.KEY);
 let user = null, PS = [], OWN = new Set(), cat = "All", q = "", editId = null, lm = "in", first = true;
 const isAdmin = () => user && user.email === CFG.ADMIN;
@@ -22,6 +22,7 @@ const I = {
   free: '<rect x="3" y="8" width="18" height="5"/><path d="M12 8v13M5 13v8h14v-8M12 8C9 8 7 7 7 5.5S10 3 12 8c2-5 5-3 5-2.5S15 8 12 8"/>',
   lib: '<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/>',
   quiz: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  course: '<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6M8 11h6"/>',
   shield: '<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
 };
@@ -181,5 +182,4 @@ async function del(id) {
   if (!confirm("Delete this product?")) return;
   const { error } = await sb.from("products").delete().eq("id", id);
   if (error) toast("Can't delete a product that has orders. Hide it instead."); else { await loadProducts(); admin(); }
-    }
-                                                       
+}
