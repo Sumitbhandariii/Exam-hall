@@ -2,7 +2,10 @@
 let COURSES = [], MEM = [], HASPASS = false, PROF = null, CART = [];
 const rs = n => "\u20B9" + n;
 const memOf = c => MEM.find(m => m.course_id === c && new Date(m.expires_at) > new Date());
-const till = m => new Date(m.expires_at).getFullYear() > 3000 ? "Lifetime" : "till " + new Date(m.expires_at).toLocaleDateString();
+const life = m => new Date(m.expires_at).getFullYear() > 3000;
+const till = m => life(m) ? "Lifetime" : "Valid till " + new Date(m.expires_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const daysLeft = m => { if (life(m)) return "Lifetime access"; const d = Math.max(0, Math.ceil((new Date(m.expires_at) - Date.now()) / 864e5)); return d + (d === 1 ? " day left" : " days left"); };
+const passCard = (m, c) => `<a class="ccard pc" href="#course/${c.id}">${c.cover_url ? `<img class="cth" src="${esc(c.cover_url)}" alt="">` : ""}<div><i class="cbd">COURSE</i> <span class="act">Active</span><h3>${esc(c.title)}</h3><p class="mute">${till(m)}</p><b class="dl">${daysLeft(m)}</b></div></a>`;
 async function loadCourses() { const { data } = await sb.from("courses").select("*").order("created_at", { ascending: false }); COURSES = data || []; }
 async function loadMem() {
   MEM = []; PROF = null; HASPASS = false; if (!user) return;
@@ -92,10 +95,10 @@ async function coursePage(id) {
   const items = [...PS.filter(p => p.course_id === id && p.active).map(p => ({ k: "p", t: p.name, s: p.section, id: p.id })), ...(zs || []).filter(alive).map(z => ({ k: "q", t: z.title, s: z.section, id: z.id, mode: z.mode }))];
   const secs = {}; items.forEach(i => (secs[i.s || "General"] = secs[i.s || "General"] || []).push(i));
   app.innerHTML = `${c.cover_url ? `<img class="cimg" src="${esc(c.cover_url)}" alt="">` : ""}<div class="hero"><h1>${esc(c.title)}</h1><p>${c.days ? c.days + " days access" : "Lifetime access"}</p></div>
-  <div class="pl big">${cprice(c)}</div>${m ? `<p class="own">Active - ${till(m)}</p>` : ""}${c.description ? `<p class="desc">${esc(c.description)}</p>` : ""}
+  <div class="pl big">${cprice(c)}</div>${m ? `<p class="own">Active - ${till(m)} - ${daysLeft(m)}</p>` : ""}${c.description ? `<p class="desc">${esc(c.description)}</p>` : ""}
   <ul class="feat">${(c.perks || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
   <div class="qn">${m ? `<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Extend for ${rs(c.price)}</button>` : `${cartBtn("c", id)}<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Buy now</button>`}</div>
-  <h2 class="ph">Inside this course</h2>${Object.entries(secs).map(([s, l]) => `<h3 class="sech">${esc(s)}</h3><div class="list">${l.map(i => `<a class="item" href="#${i.k === "p" ? "p" : "q"}/${i.id}"><span><i class="bd ${i.k === "q" ? i.mode : ""}">${i.k === "p" ? "PDF" : i.mode === "live" ? "LIVE" : i.mode === "practice" ? "QUIZ" : "TEST"}</i> ${esc(i.t)}</span><span class="mute">${open ? "Open" : "Locked"}</span></a>`).join("")}</div>`).join("") || '<p class="mute">Content will be added soon.</p>'}${adBox()}`;
+  <h2 class="ph">Inside this course</h2>${Object.entries(secs).map(([s, l]) => `<h3 class="sech">${esc(s)}</h3><div class="citems">${l.map(i => { const p = i.k === "p" ? PS.find(x => x.id === i.id) : null, tg = i.k === "p" ? "PDF" : i.mode === "live" ? "LIVE" : i.mode === "practice" ? "QUIZ" : "TEST"; return `<a class="citem" href="#${i.k === "p" ? "p" : "q"}/${i.id}"><span class="cth ${p ? "" : "qt"}">${p ? img(p) : tg}</span><span class="cmeta"><i class="bd ${i.k === "q" ? i.mode : ""}">${tg}</i><b>${esc(i.t)}</b><small class="mute">${open ? "Open" : "Locked"}</small></span></a>`; }).join("")}</div>`).join("") || '<p class="mute">Content will be added soon.</p>'}${adBox()}`;
 }
 function passPopup(cid) {
   const l = COURSES.filter(c => c.active && (!cid || c.id === cid)), d = document.createElement("div"); d.className = "mdl";
@@ -127,5 +130,6 @@ const _l6 = library;
 library = async function (keep) {
   await _l6(keep); if (!user) return;
   const act = MEM.filter(m => new Date(m.expires_at) > new Date()).map(m => ({ m, c: COURSES.find(x => x.id === m.course_id) })).filter(x => x.c);
-  if (act.length) $("h2.ph").insertAdjacentHTML("afterend", `<div class="list" style="margin-bottom:12px">${act.map(({ m, c }) => `<a class="item" href="#course/${c.id}"><span><i class="bd">COURSE</i> <b>${esc(c.title)}</b></span><span class="mute">${till(m)}</span></a>`).join("")}</div>`);
+  if (act.length) $("h2.ph").insertAdjacentHTML("afterend", `<div class="pcs">${act.map(({ m, c }) => passCard(m, c)).join("")}</div>`);
 };
+  
