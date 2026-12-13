@@ -6,7 +6,7 @@ const CFG = {
   KEY: "sb_publishable_zvygHBs2rj73FJE_kndN4Q__eWFp9gs",
   ADMIN: "sumitingaming@gmail.com",
   AD_SLOT: "7566389897",   // AdSense ad unit number (data-ad-slot). Empty = no ads shown
-  AD_TEST: true  // true = test ads. Set false when you go live
+  AD_TEST: false // false = real ads. Use true only while testing
 };
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
