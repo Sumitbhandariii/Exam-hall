@@ -12,7 +12,7 @@ account = function () {
   ${nameEdit ? `<form class="nf" onsubmit="saveName(event)"><input name="nm" value="${esc(nm)}" required maxlength="40" placeholder="Your name"><button class="pri sm">Save</button><button type="button" class="out sm" onclick="nameEdit=false;account()">Cancel</button></form>` : `<div class="nr"><b>${esc(nm || "Add your name")}</b><button class="pen" aria-label="Edit name" onclick="nameEdit=true;account()">&#9998;</button></div>`}
   <p class="mute">${esc(user.email)}</p><p class="mute sm2">This name and photo appear on leaderboards.</p></div>
   <div class="stats"><div class="stat"><b>${OWN.size + OWNQ.size}</b>Purchases</div><div class="stat"><b>${act.length}</b>Active passes</div><div class="stat"><b>${pv === "google" ? "Google" : "Email"}</b>Login</div></div>
-  ${act.length ? `<h2 class="ph">Active passes</h2><div class="list">${act.map(x => `<a class="item" href="#course/${x.course_id}"><b>${esc(COURSES.find(c => c.id === x.course_id)?.title || "Course")}</b><span class="mute">${till(x)}</span></a>`).join("")}</div>` : ""}
+  ${act.length ? `<h2 class="ph">Active passes</h2><div class="pcs">${act.map(x => { const c = COURSES.find(c => c.id === x.course_id); return c ? passCard(x, c) : ""; }).join("")}</div>` : ""}
   <div class="acc">${isAdmin() ? `<a class="pri btn" href="#admin">Open admin panel</a>` : ""}<button class="out" onclick="askLogout()">Logout</button></div>${foot()}`;
 };
 async function saveName(e) {
@@ -76,4 +76,4 @@ async function drawFinal(lv) {
     : /pass/i.test(chk) ? `<div class="acc"><p class="mute">${esc(chk)}</p><button class="pri" onclick="passPopup('${lv.z.course_id || ""}')">Get a pass to re-attempt</button></div>` : `<p class="mute">${esc(chk)}</p>`;
   app.innerHTML = `<div class="acc"><i class="bd live">LIVE</i><h2>${esc(lv.z.title)}: final results</h2><p class="mute">${c.count || 0} players took part</p></div>${board(a.data)}
   ${r.items ? `<h2 class="ph">Answers</h2>${reviewHTML(r.items, r.played)}` : ""}${cta}<div class="qn"><a class="out btn" href="#quiz">All quizzes</a></div>${adBox()}`;
-      }
+}
