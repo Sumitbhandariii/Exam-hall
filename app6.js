@@ -1,5 +1,5 @@
 /* Exam's Target part 7: courses (pass), cart, pass popup */
-let COURSES = [], MEM = [], HASPASS = false, PROF = null, CART = JSON.parse(localStorage.getItem("cart") || "[]");
+let COURSES = [], MEM = [], HASPASS = false, PROF = null, CART = [];
 const rs = n => "\u20B9" + n;
 const memOf = c => MEM.find(m => m.course_id === c && new Date(m.expires_at) > new Date());
 const till = m => new Date(m.expires_at).getFullYear() > 3000 ? "Lifetime" : "till " + new Date(m.expires_at).toLocaleDateString();
@@ -17,13 +17,42 @@ async function ownedQuizzes() {
   return (await sb.from("quizzes").select("*").or(f)).data || [];
 }
 
-/* ---- cart ---- */
+/* ---- cart: one cart per account (saved in the database). Visitors who are not logged in use this browser until they login ---- */
+localStorage.removeItem("cart");                      // the old cart that was shared by everyone on this phone
+const gKey = "cart_guest", inCart = (k, id) => CART.some(x => x.k === k && x.id === id);
 const cartBadge = () => { const n = $("#cartn"); n.textContent = CART.length; n.hidden = !CART.length; };
-const cartSave = () => { localStorage.setItem("cart", JSON.stringify(CART)); cartBadge(); };
-function addCart(k, id) { if (CART.some(x => x.k === k && x.id === id)) return toast("Already in your cart"); CART.push({ k, id }); cartSave(); toast("Added to cart"); }
-const rmCart = i => { CART.splice(i, 1); cartSave(); cartPage(); };
+const cartBtn = (k, id) => `<button class="out ${inCart(k, id) ? "added" : ""}" data-cart="${k}:${id}" onclick="cartClick('${k}','${id}')">${inCart(k, id) ? "Added to cart" : "Add to cart"}</button>`;
+const refreshCartBtns = () => document.querySelectorAll("[data-cart]").forEach(b => { const [k, id] = b.dataset.cart.split(":"), on = inCart(k, id); b.textContent = on ? "Added to cart" : "Add to cart"; b.classList.toggle("added", on); });
+const cartClick = (k, id) => inCart(k, id) ? (location.hash = "#cart") : addCart(k, id);
+async function loadCart() {
+  CART = [];
+  if (user) {
+    const g = JSON.parse(localStorage.getItem(gKey) || "[]");
+    if (g.length) { await sb.from("cart_items").upsert(g.map(x => ({ user_id: user.id, kind: x.k, item_id: x.id })), { onConflict: "user_id,kind,item_id", ignoreDuplicates: true }); localStorage.removeItem(gKey); }
+    const { data } = await sb.from("cart_items").select("kind,item_id").eq("user_id", user.id).order("created_at");
+    CART = (data || []).map(r => ({ k: r.kind, id: r.item_id }));
+  } else CART = JSON.parse(localStorage.getItem(gKey) || "[]");
+  cartBadge(); refreshCartBtns();
+}
+async function addCart(k, id) {
+  if (inCart(k, id)) return;
+  CART.push({ k, id });
+  if (user) { const { error } = await sb.from("cart_items").upsert({ user_id: user.id, kind: k, item_id: id }, { onConflict: "user_id,kind,item_id", ignoreDuplicates: true }); if (error) { CART.pop(); return toast(error.message); } }
+  else localStorage.setItem(gKey, JSON.stringify(CART));
+  cartBadge(); refreshCartBtns(); toast("Added to cart");
+}
+async function rmCart(i) {
+  const x = CART.splice(i, 1)[0];
+  if (user) await sb.from("cart_items").delete().eq("user_id", user.id).eq("kind", x.k).eq("item_id", x.id); else localStorage.setItem(gKey, JSON.stringify(CART));
+  cartBadge(); cartPage();
+}
+async function cartClear(items) {
+  CART = CART.filter(c => !items.some(i => i.k === c.k && i.id === c.id));
+  if (user) for (const i of items) await sb.from("cart_items").delete().eq("user_id", user.id).eq("kind", i.k).eq("item_id", i.id);
+  cartBadge();
+}
 function cartPage() {
-  CART = CART.filter(x => (x.k === "c" ? COURSES : PS).some(y => y.id === x.id && y.price > 0)); cartSave();
+  CART = CART.filter(x => (x.k === "c" ? COURSES : PS).some(y => y.id === x.id && y.price > 0));
   const rows = CART.map((x, i) => ({ i, x, it: x.k === "c" ? COURSES.find(c => c.id === x.id) : PS.find(p => p.id === x.id) }));
   const total = rows.reduce((s, r) => s + r.it.price, 0);
   app.innerHTML = `<h2 class="ph">Cart</h2>${rows.length ? `<div class="list">${rows.map(r => `<div class="item"><div><i class="bd">${r.x.k === "c" ? "COURSE" : "PDF"}</i> <b>${esc(r.it.title || r.it.name)}</b><p class="mute">${rs(r.it.price)}</p></div><button class="out sm" onclick="rmCart(${r.i})">Remove</button></div>`).join("")}</div>
@@ -41,7 +70,7 @@ async function payItems(items) {
     handler: async r => {
       const v = await sb.functions.invoke("razorpay", { body: { action: "verify", order_id: r.razorpay_order_id, payment_id: r.razorpay_payment_id, signature: r.razorpay_signature } });
       if (!v.data?.ok) return toast("Payment could not be verified. Contact support with your payment ID.");
-      CART = CART.filter(c => !items.some(i => i.k === c.k && i.id === c.id)); cartSave();
+      await cartClear(items);
       await loadOwn(); await loadMem(); toast("Payment successful"); location.hash = "#library";
     }
   }).open();
@@ -50,7 +79,7 @@ async function payItems(items) {
 /* ---- courses ---- */
 const coff = c => c.mrp > c.price ? Math.round((1 - c.price / c.mrp) * 100) : 0;
 const cprice = c => `<span class="pr">${rs(c.price)}</span>${coff(c) ? `<s>${rs(c.mrp)}</s><span class="off">${coff(c)}% off</span>` : ""}`;
-const ccard = c => `<a class="ccard" href="#course/${c.id}"><i class="cbd">${c.days ? c.days + " days" : "Lifetime"}</i><h3>${esc(c.title)}</h3><p class="mute">${esc((c.perks || []).slice(0, 3).join(" - "))}</p><div class="pl">${cprice(c)}</div>${memOf(c.id) ? '<span class="own">Active</span>' : ""}</a>`;
+const ccard = c => `<a class="ccard" href="#course/${c.id}">${c.cover_url ? `<img class="cimg" src="${esc(c.cover_url)}" alt="">` : ""}<i class="cbd">${c.days ? c.days + " days" : "Lifetime"}</i><h3>${esc(c.title)}</h3><p class="mute">${esc((c.perks || []).slice(0, 3).join(" - "))}</p><div class="pl">${cprice(c)}</div>${memOf(c.id) ? '<span class="own">Active</span>' : ""}</a>`;
 function coursesPage() {
   const l = COURSES.filter(c => c.active);
   app.innerHTML = `<h2 class="ph">Courses</h2><p class="mute">PDFs and quizzes together. While a course is active: no ads and re-attempts.</p>${l.length ? `<div class="grid2">${l.map(ccard).join("")}</div>` : '<p class="mute">No courses yet.</p>'}${adBox()}`;
@@ -62,10 +91,10 @@ async function coursePage(id) {
   const m = memOf(id), open = m || isAdmin();
   const items = [...PS.filter(p => p.course_id === id && p.active).map(p => ({ k: "p", t: p.name, s: p.section, id: p.id })), ...(zs || []).filter(alive).map(z => ({ k: "q", t: z.title, s: z.section, id: z.id, mode: z.mode }))];
   const secs = {}; items.forEach(i => (secs[i.s || "General"] = secs[i.s || "General"] || []).push(i));
-  app.innerHTML = `<div class="hero"><h1>${esc(c.title)}</h1><p>${c.days ? c.days + " days access" : "Lifetime access"}</p></div>
+  app.innerHTML = `${c.cover_url ? `<img class="cimg" src="${esc(c.cover_url)}" alt="">` : ""}<div class="hero"><h1>${esc(c.title)}</h1><p>${c.days ? c.days + " days access" : "Lifetime access"}</p></div>
   <div class="pl big">${cprice(c)}</div>${m ? `<p class="own">Active - ${till(m)}</p>` : ""}${c.description ? `<p class="desc">${esc(c.description)}</p>` : ""}
   <ul class="feat">${(c.perks || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-  <div class="qn">${m ? `<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Extend for ${rs(c.price)}</button>` : `<button class="out" onclick="addCart('c','${id}')">Add to cart</button><button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Buy now</button>`}</div>
+  <div class="qn">${m ? `<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Extend for ${rs(c.price)}</button>` : `${cartBtn("c", id)}<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Buy now</button>`}</div>
   <h2 class="ph">Inside this course</h2>${Object.entries(secs).map(([s, l]) => `<h3 class="sech">${esc(s)}</h3><div class="list">${l.map(i => `<a class="item" href="#${i.k === "p" ? "p" : "q"}/${i.id}"><span><i class="bd ${i.k === "q" ? i.mode : ""}">${i.k === "p" ? "PDF" : i.mode === "live" ? "LIVE" : i.mode === "practice" ? "QUIZ" : "TEST"}</i> ${esc(i.t)}</span><span class="mute">${open ? "Open" : "Locked"}</span></a>`).join("")}</div>`).join("") || '<p class="mute">Content will be added soon.</p>'}${adBox()}`;
 }
 function passPopup(cid) {
@@ -89,7 +118,7 @@ detail = function (id) {
   const buy = $(".bar > .pri");
   if (buy && !OWN.has(p.id) && !isAdmin() && !p.is_free) {
     const w = document.createElement("div"); w.className = "dacts"; buy.replaceWith(w);
-    w.innerHTML = `<button class="out" onclick="addCart('p','${p.id}')">Add to cart</button>`; w.append(buy);
+    w.innerHTML = cartBtn("p", p.id); w.append(buy);
   }
   const c = p.course_id && COURSES.find(x => x.id === p.course_id);
   if (c) $(".feat")?.insertAdjacentHTML("beforeend", `<li>Also in the course <a href="#course/${c.id}"><b>${esc(c.title)}</b></a></li>`);
@@ -100,4 +129,3 @@ library = async function (keep) {
   const act = MEM.filter(m => new Date(m.expires_at) > new Date()).map(m => ({ m, c: COURSES.find(x => x.id === m.course_id) })).filter(x => x.c);
   if (act.length) $("h2.ph").insertAdjacentHTML("afterend", `<div class="list" style="margin-bottom:12px">${act.map(({ m, c }) => `<a class="item" href="#course/${c.id}"><span><i class="bd">COURSE</i> <b>${esc(c.title)}</b></span><span class="mute">${till(m)}</span></a>`).join("")}</div>`);
 };
-             
