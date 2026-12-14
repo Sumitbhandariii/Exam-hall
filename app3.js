@@ -41,6 +41,7 @@ function tick() {
 async function finish() {
   if (!Q || Q.done) return; Q.done = 1; clearInterval(Q.tm); document.querySelectorAll(".mdl").forEach(m => m.remove());
   const z = Q.z, n = Q.qs.length, secs = Math.round((Date.now() - Q.t0) / 1000), big = 'style="width:auto;min-width:72px;padding:0 18px;border-radius:36px;font-size:22px"';
+  if (z.mode === "practice") await sb.rpc("save_practice", { p_quiz: z.id, p_score: Q.sc, p_total: n });
   if (z.mode === "practice") return app.innerHTML = `<div class="acc"><div class="av" ${big}>${Q.sc}/${n}</div><h2>Practice complete</h2><p class="mute">${Math.round(Q.sc / n * 100)}% correct</p></div><div class="qn"><a class="out btn" href="#quiz">All quizzes</a><button class="pri" onclick="play('${z.id}')">Practice again</button></div>`;
   app.innerHTML = '<p class="mute">Checking answers...</p>';
   const { data, error } = await sb.rpc("submit_attempt", { p_quiz: z.id, p_answers: Q.ans, p_secs: secs });
@@ -111,5 +112,4 @@ async function qResched(id) {
   const d = new Date(v.replace(" ", "T")); if (isNaN(d)) return toast("Wrong format");
   await sb.from("live_answers").delete().eq("quiz_id", id);
   await sb.from("quizzes").update({ starts_at: d.toISOString() }).eq("id", id); toast("Rescheduled"); admin();
-  }
-                                                                         
+}
