@@ -139,7 +139,7 @@ function account() {
 /* ---------- admin ---------- */
 async function admin() {
   if (!isAdmin()) return app.innerHTML = `<h2 class="ph">Admin</h2><p class="mute">Login with the admin account to continue.</p>`;
-  const { data } = await sb.from("orders").select("created_at,amount,user_email,products(name)").eq("status", "paid").order("created_at", { ascending: false });
+  const { data } = await sb.from("orders").select("created_at,amount,user_email,products(name),courses(title),quizzes(title)").eq("status", "paid").order("created_at", { ascending: false });
   const os = data || [], e = PS.find(x => x.id === editId) || {};
   app.innerHTML = `<h2 class="ph">Admin</h2>
   <div class="stats"><div class="stat"><b>\u20B9${os.reduce((s, o) => s + o.amount, 0)}</b>Earned</div><div class="stat"><b>${os.length}</b>Orders</div><div class="stat"><b>${PS.length}</b>Products</div></div>
@@ -159,7 +159,7 @@ async function admin() {
   <div class="list">${PS.map(p => `<div class="item"><a class="mini" href="#p/${p.id}">${img(p)}<div><b>${esc(p.name)}</b><p class="mute">${p.is_free ? "FREE" : "\u20B9" + p.price + (p.mrp ? " (MRP \u20B9" + p.mrp + ")" : "")} \u00B7 ${esc(p.category)}${p.active ? "" : " \u00B7 hidden"}</p></div></a>
   <div class="acts"><button onclick="edit('${p.id}')">Edit</button><button onclick="toggle('${p.id}',${!p.active})">${p.active ? "Hide" : "Show"}</button><button onclick="del('${p.id}')">Delete</button></div></div>`).join("") || `<div class="item mute">No products yet.</div>`}</div>
   <h2 class="ph">Orders</h2>
-  <div class="list">${os.map(o => `<div class="item"><div><b>${esc(o.products?.name)}</b><p class="mute">${esc(o.user_email)} \u00B7 ${new Date(o.created_at).toLocaleString()}</p></div><b>\u20B9${o.amount}</b></div>`).join("") || `<div class="item mute">No orders yet.</div>`}</div>`;
+  <div class="list">${os.map(o => `<div class="item"><div><i class="bd">${o.courses ? "COURSE" : o.quizzes ? "QUIZ" : "PDF"}</i> <b>${esc(o.products?.name || o.courses?.title || o.quizzes?.title || "Item")}</b><p class="mute">${esc(o.user_email)} \u00B7 ${new Date(o.created_at).toLocaleString()}</p></div><b>\u20B9${o.amount}</b></div>`).join("") || `<div class="item mute">No orders yet.</div>`}</div>`;
 }
 async function save(ev) {
   ev.preventDefault();
@@ -182,4 +182,5 @@ async function del(id) {
   if (!confirm("Delete this product?")) return;
   const { error } = await sb.from("products").delete().eq("id", id);
   if (error) toast("Can't delete a product that has orders. Hide it instead."); else { await loadProducts(); admin(); }
-}
+      }
+      
