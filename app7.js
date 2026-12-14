@@ -37,17 +37,19 @@ async function pickAvatar(f) {
 
 /* ---- leaving a running test asks first (the attempt would be wasted) ---- */
 let QH = "";
+const busyQ = () => (Q && !Q.done) || (LV && LV.st && LV.st.status === "live");
 const _r7 = route;
 route = function () {
   const to = location.hash;
-  if (Q && !Q.done && Q.z.mode === "test" && view() === "play" && !to.startsWith("#q/")) {
+  if (busyQ() && view() === "play" && !to.startsWith("#q/")) {
     history.pushState(null, "", QH || "#quiz");
-    return ask("Leave this quiz?", "If you go back now, this attempt will be wasted.", "Leave quiz", () => { Q.done = 1; stopAll(); location.hash = to; });
+    const msg = Q ? (Q.z.mode === "test" ? "If you go back now, this attempt will be wasted and counted as used." : "If you go back now, your progress in this practice will be lost.") : "The live quiz keeps running. You will miss the questions while you are away.";
+    return ask("Leave this quiz?", msg, "Leave quiz", () => { if (Q) Q.done = 1; stopAll(); location.hash = to; });
   }
   if (to.startsWith("#q/")) QH = to;
   _r7();
 };
-addEventListener("beforeunload", e => { if (Q && !Q.done && Q.z.mode === "test") { e.preventDefault(); e.returnValue = ""; } });
+addEventListener("beforeunload", e => { if (busyQ()) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---- live quiz: no constant polling. Ask the server only when something changes ---- */
 function liveRoom(z) {
