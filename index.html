@@ -132,6 +132,10 @@ body{overflow-x:hidden}.dt{grid-template-columns:minmax(0,1fr)}@media(min-width:
 .cmeta{display:grid;gap:2px;min-width:0}.cmeta b{font-size:15px;line-height:1.25}.cmeta .bd{justify-self:start}
 .pcs{display:grid;gap:10px;margin-bottom:12px}.pc{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top-width:3px}.pc .cth{width:64px;height:64px}.pc h3{margin:4px 0 2px;font-size:16px}.pc .act{color:var(--ok);font-weight:700;font-size:12px}.pc .dl{font-size:13px;color:#dc2626}
 .adsec{background:var(--card);font-size:15px;border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:0 14px}.adsec>summary{padding:14px 0;font-weight:700;font-size:16px;cursor:pointer}.adsec[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}.adsec .list,.adsec form.f{margin-bottom:14px}.srch{margin-bottom:10px}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}.qcard>.item{border:0}
+.lb{border-top:1px solid var(--line);padding:10px 12px 12px;background:var(--bg)}.lbh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.lb .list{border-radius:10px}.lb .item.me{background:var(--tint);font-weight:600}
+.hots{display:grid;gap:8px;margin-bottom:10px}.citem.hot{border-top:1px solid var(--line);border-left:4px solid #f59e0b;padding:8px 10px;gap:10px;border-radius:10px}
+.hl{flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:#fef3c7;color:#92400e}.hl.lv{background:#dc2626;color:#fff}.go{margin-left:auto;font-size:13px;font-weight:700;color:var(--brand)}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8212461864193378" crossorigin="anonymous"></script>
 </head>
@@ -149,10 +153,9 @@ const showErr=m=>{document.getElementById("app").innerHTML='<p style="padding:20
 window.onerror=(m,u,l)=>showErr(String(m)+" ("+String(u||"").split("/").pop()+" line "+l+")"+(/end of input|unexpected token/i.test(m)?"<br>The file looks cut off or damaged. Download all the .js files again and upload each full file.":""));
 const V="@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 loadJS(["https://cdn.jsdelivr.net/npm/"+V,"https://fastly.jsdelivr.net/npm/"+V,"https://gcore.jsdelivr.net/npm/"+V,"https://unpkg.com/"+V])
- .then(async()=>{for(const f of ["app1.js","app2.js","app3.js","app4.js","app5.js","r2.js","app6.js","app7.js","app8.js","start.js"]){try{await loadJS([f+"?v=7"])}catch(x){return showErr(f+" is missing. Upload all the .js files in the same folder as index.html.")}}},
+ .then(async()=>{for(const f of ["app1.js","app2.js","app3.js","app4.js","app5.js","r2.js","app6.js","app7.js","app8.js","app9.js","start.js"]){try{await loadJS([f+"?v=7"])}catch(x){return showErr(f+" is missing. Upload all the .js files in the same folder as index.html.")}}},
        ()=>showErr("A required file could not be loaded. Your network may be blocking it. Try another network and reload."));
 </script>
 
 </body>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                </html>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
+</html>
