@@ -27,31 +27,40 @@ const cartBadge = () => { const n = $("#cartn"); n.textContent = CART.length; n.
 const cartBtn = (k, id) => `<button class="out ${inCart(k, id) ? "added" : ""}" data-cart="${k}:${id}" onclick="cartClick('${k}','${id}')">${inCart(k, id) ? "Added to cart" : "Add to cart"}</button>`;
 const refreshCartBtns = () => document.querySelectorAll("[data-cart]").forEach(b => { const [k, id] = b.dataset.cart.split(":"), on = inCart(k, id); b.textContent = on ? "Added to cart" : "Add to cart"; b.classList.toggle("added", on); });
 const cartClick = (k, id) => inCart(k, id) ? (location.hash = "#cart") : addCart(k, id);
+let CDB = true;                                         // false = cart_items table is missing: keep THIS account's cart on this phone
+const lkey = () => user ? "cart_u_" + user.id : gKey, saveLocal = () => localStorage.setItem(lkey(), JSON.stringify(CART));
+const upRows = l => l.map(x => ({ user_id: user.id, kind: x.k, item_id: x.id }));
 async function loadCart() {
-  CART = [];
+  CART = []; CDB = true;
   if (user) {
-    const g = JSON.parse(localStorage.getItem(gKey) || "[]");
-    if (g.length) { await sb.from("cart_items").upsert(g.map(x => ({ user_id: user.id, kind: x.k, item_id: x.id })), { onConflict: "user_id,kind,item_id", ignoreDuplicates: true }); localStorage.removeItem(gKey); }
-    const { data } = await sb.from("cart_items").select("kind,item_id").eq("user_id", user.id).order("created_at");
-    CART = (data || []).map(r => ({ k: r.kind, id: r.item_id }));
+    const extra = [...JSON.parse(localStorage.getItem(lkey()) || "[]"), ...JSON.parse(localStorage.getItem(gKey) || "[]")];
+    const { data, error } = await sb.from("cart_items").select("kind,item_id").eq("user_id", user.id).order("created_at");
+    if (error) { CDB = false; CART = extra.filter((x, i) => extra.findIndex(y => y.k === x.k && y.id === x.id) === i); saveLocal(); localStorage.removeItem(gKey); }
+    else {
+      CART = (data || []).map(r => ({ k: r.kind, id: r.item_id }));
+      const add = extra.filter((x, i) => !CART.some(c => c.k === x.k && c.id === x.id) && extra.findIndex(y => y.k === x.k && y.id === x.id) === i);
+      if (add.length) { const r = await sb.from("cart_items").upsert(upRows(add), { onConflict: "user_id,kind,item_id", ignoreDuplicates: true }); if (!r.error) { CART.push(...add); localStorage.removeItem(lkey()); localStorage.removeItem(gKey); } }
+    }
   } else CART = JSON.parse(localStorage.getItem(gKey) || "[]");
   cartBadge(); refreshCartBtns();
 }
 async function addCart(k, id) {
   if (inCart(k, id)) return;
   CART.push({ k, id });
-  if (user) { const { error } = await sb.from("cart_items").upsert({ user_id: user.id, kind: k, item_id: id }, { onConflict: "user_id,kind,item_id", ignoreDuplicates: true }); if (error) { CART.pop(); return toast(error.message); } }
-  else localStorage.setItem(gKey, JSON.stringify(CART));
+  if (user && CDB) { const { error } = await sb.from("cart_items").upsert({ user_id: user.id, kind: k, item_id: id }, { onConflict: "user_id,kind,item_id", ignoreDuplicates: true }); if (error) CDB = false; }
+  if (!user || !CDB) saveLocal();
   cartBadge(); refreshCartBtns(); toast("Added to cart");
 }
 async function rmCart(i) {
   const x = CART.splice(i, 1)[0];
-  if (user) await sb.from("cart_items").delete().eq("user_id", user.id).eq("kind", x.k).eq("item_id", x.id); else localStorage.setItem(gKey, JSON.stringify(CART));
+  if (user && CDB) { const { error } = await sb.from("cart_items").delete().eq("user_id", user.id).eq("kind", x.k).eq("item_id", x.id); if (error) CDB = false; }
+  if (!user || !CDB) saveLocal();
   cartBadge(); cartPage();
 }
 async function cartClear(items) {
   CART = CART.filter(c => !items.some(i => i.k === c.k && i.id === c.id));
-  if (user) for (const i of items) await sb.from("cart_items").delete().eq("user_id", user.id).eq("kind", i.k).eq("item_id", i.id);
+  if (user && CDB) for (const i of items) await sb.from("cart_items").delete().eq("user_id", user.id).eq("kind", i.k).eq("item_id", i.id);
+  if (!user || !CDB) saveLocal();
   cartBadge();
 }
 function cartPage() {
@@ -87,19 +96,6 @@ function coursesPage() {
   const l = COURSES.filter(c => c.active);
   app.innerHTML = `<h2 class="ph">Courses</h2><p class="mute">PDFs and quizzes together. While a course is active: no ads and re-attempts.</p>${l.length ? `<div class="grid2">${l.map(ccard).join("")}</div>` : '<p class="mute">No courses yet.</p>'}${adBox()}`;
 }
-async function coursePage(id) {
-  const c = COURSES.find(x => x.id === id); if (!c) return app.innerHTML = '<p class="mute">Course not found.</p>';
-  app.innerHTML = '<p class="mute">Loading...</p>';
-  const { data: zs } = await sb.from("quizzes").select("*").eq("course_id", id).eq("active", true);
-  const m = memOf(id), open = m || isAdmin();
-  const items = [...PS.filter(p => p.course_id === id && p.active).map(p => ({ k: "p", t: p.name, s: p.section, id: p.id })), ...(zs || []).filter(alive).map(z => ({ k: "q", t: z.title, s: z.section, id: z.id, mode: z.mode }))];
-  const secs = {}; items.forEach(i => (secs[i.s || "General"] = secs[i.s || "General"] || []).push(i));
-  app.innerHTML = `${c.cover_url ? `<img class="cimg" src="${esc(c.cover_url)}" alt="">` : ""}<div class="hero"><h1>${esc(c.title)}</h1><p>${c.days ? c.days + " days access" : "Lifetime access"}</p></div>
-  <div class="pl big">${cprice(c)}</div>${m ? `<p class="own">Active - ${till(m)} - ${daysLeft(m)}</p>` : ""}${c.description ? `<p class="desc">${esc(c.description)}</p>` : ""}
-  <ul class="feat">${(c.perks || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-  <div class="qn">${m ? `<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Extend for ${rs(c.price)}</button>` : `${cartBtn("c", id)}<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Buy now</button>`}</div>
-  <h2 class="ph">Inside this course</h2>${Object.entries(secs).map(([s, l]) => `<h3 class="sech">${esc(s)}</h3><div class="citems">${l.map(i => { const p = i.k === "p" ? PS.find(x => x.id === i.id) : null, tg = i.k === "p" ? "PDF" : i.mode === "live" ? "LIVE" : i.mode === "practice" ? "QUIZ" : "TEST"; return `<a class="citem" href="#${i.k === "p" ? "p" : "q"}/${i.id}"><span class="cth ${p ? "" : "qt"}">${p ? img(p) : tg}</span><span class="cmeta"><i class="bd ${i.k === "q" ? i.mode : ""}">${tg}</i><b>${esc(i.t)}</b><small class="mute">${open ? "Open" : "Locked"}</small></span></a>`; }).join("")}</div>`).join("") || '<p class="mute">Content will be added soon.</p>'}${adBox()}`;
-}
 function passPopup(cid) {
   const l = COURSES.filter(c => c.active && (!cid || c.id === cid)), d = document.createElement("div"); d.className = "mdl";
   d.innerHTML = `<div class="mbox pp"><h2>Get a pass</h2>${l.length ? l.map(c => `<div class="pcard"><b>${esc(c.title)}</b> <span class="pr">${rs(c.price)}</span><ul class="feat">${((c.perks || []).length ? c.perks : ["No ads", "Re-attempts", "All PDFs and quizzes in the course"]).map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="mute">${c.days ? c.days + " days" : "Lifetime"}</p><button class="pri" onclick="this.closest('.mdl').remove();payItems([{k:'c',id:'${c.id}'}])">Buy for ${rs(c.price)}</button></div>`).join("") : '<p class="mute">No pass is available right now.</p>'}<button class="out" id="pno">Close</button></div>`;
@@ -132,4 +128,4 @@ library = async function (keep) {
   const act = MEM.filter(m => new Date(m.expires_at) > new Date()).map(m => ({ m, c: COURSES.find(x => x.id === m.course_id) })).filter(x => x.c);
   if (act.length) $("h2.ph").insertAdjacentHTML("afterend", `<div class="pcs">${act.map(({ m, c }) => passCard(m, c)).join("")}</div>`);
 };
-  
+        
