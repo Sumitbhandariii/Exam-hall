@@ -8,8 +8,8 @@ async function loadQuizzes() {
 }
 const chipRow = (list, cur, fn) => `<div class="chips">${list.map(c => `<button class="chip ${c[0] === cur ? "on" : ""}" data-v="${esc(c[0])}" onclick="${fn}(this.dataset.v)">${esc(c[1])}</button>`).join("")}</div>`;
 const liveSt = z => { const s = new Date(z.starts_at).getTime(), e = s + z.qcount * (z.q_secs + 6) * 1000, n = Date.now(); return n < s ? "Starts " + new Date(s).toLocaleString() : n < e ? "LIVE NOW" : "Ended - attempt once"; };
-const qMeta = z => `${esc(z.category)}${z.pyq ? " - PYQ" : ""} - ${z.qcount} questions - ${z.mode === "live" && z.starts_at ? liveSt(z) : z.mode === "test" ? z.minutes + " min" : "no timer"}${+z.neg ? " - negative " + f2(z.neg) : ""} - ${z.price > 0 ? "\u20B9" + z.price : "FREE"}`;
-const qRow = z => `<div class="item"><div>${badge(z)} ${pb(z)}<b>${esc(z.title)}</b>${OWNQ.has(z.id) ? ' <span class="own">Purchased</span>' : ""}<p class="mute">${qMeta(z)}</p></div><button class="pri sm" onclick="location.hash='#q/${z.id}'">${locked(z) ? "Buy" : "Open"}</button></div>`;
+const qMeta = z => `${esc(z.category)}${z.pyq ? " - PYQ" : ""} - ${z.qcount} questions - ${z.mode === "live" && z.starts_at ? liveSt(z) : z.mode === "test" ? z.minutes + " min" : "no timer"}${+z.neg ? " - negative " + f2(z.neg) : ""} - ${z.price > 0 ? "\u20B9" + z.price : z.course_id ? "In a course" : "FREE"}`;
+const qRow = z => `<div class="item"><div>${badge(z)} ${pb(z)}<b>${esc(z.title)}</b>${OWNQ.has(z.id) ? ' <span class="own">Purchased</span>' : ""}<p class="mute">${qMeta(z)}</p></div><button class="pri sm" onclick="location.hash='#q/${z.id}'">${locked(z) ? (z.course_id ? "Course" : "Buy") : "Open"}</button></div>`;
 const pcard = p => `<a class="card" href="#p/${p.id}"><div class="im">${img(p)}${p.is_free ? '<i class="tag">FREE</i>' : off(p) ? `<i class="tag g">${off(p)}% OFF</i>` : ""}</div><div class="b"><small>${esc(p.category)}${p.pyq ? " - PYQ" : ""}</small><h3>${esc(p.name)}</h3><div class="pl">${priceHTML(p)}</div>${OWN.has(p.id) ? '<span class="own">Purchased</span>' : ""}</div></a>`;
 
 /* ---- home (free corner is its own page) ---- */
@@ -19,45 +19,8 @@ home = function (free) { if (free) return freePage(); _home(0); app.insertAdjace
 /* ---- quiz tab ---- */
 let qf = { c: "All", p: "all" }, QXC = null;
 const setQP = v => { qf.p = v; quizHome(true); }, setQC = v => { qf.c = v; quizHome(true); };
-async function quizHome(keep) {
-  if (!keep) {
-    qf = { c: "All", p: "all" }; app.innerHTML = '<h2 class="ph">Quiz</h2><p class="mute">Loading...</p>'; await loadQuizzes();
-    const d = QL.filter(z => z.period === "daily" && z.mode !== "live").slice(0, 2);
-    const [tops, ob] = await Promise.all([Promise.all(d.map(z => sb.from("quiz_board").select("*").eq("quiz_id", z.id).order("score", { ascending: false }).order("secs").limit(3))), sb.from("overall_board").select("*").order("points", { ascending: false }).limit(10)]);
-    QXC = { d, tops, ob: ob.data };
-  }
-  const live = QL.filter(z => z.mode === "live"), rest = QL.filter(z => z.mode !== "live");
-  const cats = ["All", ...new Set(rest.map(z => z.category))];
-  const list = rest.filter(z => (qf.c === "All" || z.category === qf.c) && (qf.p === "all" || (qf.p === "free") === (z.price <= 0)));
-  app.innerHTML = `<h2 class="ph">Quiz</h2>
-  ${QXC.d.map((z, i) => `<h2 class="ph">Daily quiz</h2><div class="list">${qRow(z)}</div><p class="mute" style="margin:10px 0 6px">Top 3 today</p>${board(QXC.tops[i].data)}`).join("")}
-  ${live.length ? `<h2 class="ph">Live quizzes</h2><div class="list">${live.map(qRow).join("")}</div>` : ""}${adBox()}
-  <h2 class="ph">All quizzes</h2>${chipRow([["all", "All"], ["free", "Free"], ["paid", "Paid"]], qf.p, "setQP")}${chipRow(cats.map(c => [c, c]), qf.c, "setQC")}
-  <div class="list">${list.map(qRow).join("") || '<div class="item mute">No quizzes here.</div>'}</div>
-  <h2 class="ph">Top scorers</h2>${board(QXC.ob)}`;
-}
-
 /* ---- quiz intro page (top 3, rules, start / buy) ---- */
 let QI = null;
-async function play(id) {
-  stopAll(); app.innerHTML = '<p class="mute">Loading...</p>';
-  const { data: z } = await sb.from("quizzes").select("*").eq("id", id).single();
-  if (!z || (!alive(z) && !isAdmin() && !OWNQ.has(id))) return app.innerHTML = '<p class="mute">Quiz not found or expired.</p>';
-  QI = z; const lv = z.mode === "live", once = z.period !== "normal";
-  const [bd, mine] = await Promise.all([
-    sb.from(lv ? "live_board" : "quiz_board").select("*").eq("quiz_id", id).order("score", { ascending: false }).order(lv ? "ms" : "secs").limit(3),
-    user ? sb.from("attempts").select("score,total").eq("quiz_id", id).order("score", { ascending: false }).limit(1) : { data: [] }]);
-  const m = mine.data?.[0];
-  const chk = user && z.mode !== "practice" ? (await sb.rpc("attempt_check", { p_quiz: id })).data : null;
-  const act = z.course_id && locked(z) ? `<p class="mute">This quiz is part of a course.</p><button class="pri" onclick="location.hash='#course/${z.course_id}'">View course</button>`
-    : locked(z) ? `<button class="pri" onclick="${user ? `buyQuiz('${id}')` : `needLogin('#q/${id}')`}">Buy for \u20B9${z.price}</button>`
-    : chk ? `<p class="mute">${m ? "Your score: <b>" + f2(m.score) + "/" + f2(m.total) + "</b>. " : ""}${esc(chk)}</p>${/pass/i.test(chk) ? `<button class="pri" onclick="passPopup('${z.course_id || ""}')">Get a pass to re-attempt</button>` : ""}`
-    : `<button class="pri" onclick="startQ()">${lv ? "Open live room" : m ? "Re-attempt" : z.mode === "practice" ? "Start practice" : "Start quiz"}</button>`;
-  app.innerHTML = `<div class="qh"><span>${badge(z)} ${pb(z)}</span><span class="mute">${esc(z.category)}${z.pyq ? " - PYQ" : ""}</span></div><h1 class="t">${esc(z.title)}</h1>
-  <ul class="feat"><li>${z.qcount} questions${z.mode === "test" ? ", " + z.minutes + " minutes" : lv ? ", " + z.q_secs + " seconds each" : ", instant answer after each question"}</li>
-  <li>${f2(z.marks)} mark per correct answer${+z.neg ? ", minus " + f2(z.neg) + " per wrong answer" : ", no negative marking"}</li>${lv ? `<li>${liveSt(z)}</li>` : ""}${z.mode !== "practice" ? `<li>${z.reattempt === "none" ? "Re-attempt not allowed" : "Re-attempt: " + (z.reattempt === "pass" ? "pass holders only" : "everyone") + ", up to " + z.max_reattempts}</li>` : ""}${z.expires_at ? `<li>Available until ${new Date(z.expires_at).toLocaleString()}</li>` : ""}<li>${z.price > 0 ? "\u20B9" + z.price : "Free"}</li></ul>
-  <div class="acc">${act}</div><h2 class="ph">Top 3</h2>${board(bd.data)}${adBox()}${isAdmin() ? `<div class="acc"><button class="out" onclick="qDel('${id}')">Delete this quiz</button></div>` : ""}`;
-}
 async function startQ() {
   const z = QI;
   if (!user) return needLogin("#q/" + z.id);
@@ -67,13 +30,6 @@ async function startQ() {
   if (error || !qs?.length) return toast(error?.message || "No questions found");
   beginQ(z, qs);
 }
-function beginQ(z, qs) {
-  stopAll();
-  Q = { z, qs, i: 0, ans: {}, res: {}, seen: new Set(), flag: new Set(), t0: Date.now(), end: Date.now() + z.minutes * 60000, done: 0, sc: 0 };
-  if (z.mode === "test") Q.tm = setInterval(tick, 1000);
-  drawQ();
-}
-
 /* ---- live quiz: after it ends ---- */
 const reviewHTML = (items, played) => items.map((x, i) => `<div class="rv"><b>${i + 1}. ${esc(x.q)}</b>${x.options.map((o, k) => `<div class="opt ${k === x.correct ? "ok" : k === x.mine ? "no" : ""}">${L[k]}. ${esc(o)}${k === x.mine ? " (your answer)" : ""}</div>`).join("")}${played && x.mine == null ? '<p class="mute">Not answered</p>' : ""}${x.exp ? `<p class="exp">${esc(x.exp)}</p>` : ""}</div>`).join("");
 async function drawFinal(lv) {
@@ -97,8 +53,8 @@ async function library(keep) {
   if (!user) return needLogin("#library");
   if (!keep) { lf = { t: "all", c: "All" }; app.innerHTML = '<h2 class="ph">My Library</h2><p class="mute">Loading...</p>'; LZ = await ownedQuizzes(); }
   const items = [...PS.filter(p => OWN.has(p.id)).map(p => ({ k: "pdf", p, cat: p.category, ty: "PDF" })), ...LZ.map(z => ({ k: "quiz", z, cat: z.category, ty: z.mode === "test" ? "TEST" : z.mode === "live" ? "LIVE" : "QUIZ" }))];
-  const types = ["all", ...new Set(items.map(i => i.ty))], cats = ["All", ...new Set(items.map(i => i.cat))];
-  const l = items.filter(i => (lf.t === "all" || i.ty === lf.t) && (lf.c === "All" || i.cat === lf.c));
+  const types = ["all", ...new Set(items.map(i => i.ty))], cats = ["All", ...uniqCats(items.map(i => i.cat))];
+  const l = items.filter(i => (lf.t === "all" || i.ty === lf.t) && (lf.c === "All" || k1(i.cat) === k1(lf.c)));
   app.innerHTML = `<h2 class="ph">My Library</h2>${items.length ? chipRow(types.map(t => [t, t === "all" ? "All" : t]), lf.t, "setLT") + chipRow(cats.map(c => [c, c]), lf.c, "setLC") : ""}
   ${l.length ? `<div class="list">${l.map(i => i.k === "pdf" ? `<div class="item"><a class="mini" href="#p/${i.p.id}">${img(i.p)}<div><i class="bd">PDF</i> <b>${esc(i.p.name)}</b><p class="mute">${esc(i.cat)}</p></div></a><div class="acts"><button onclick="location.hash='#read/${i.p.id}'">Read</button><button onclick="dl('${i.p.id}')">Download</button></div></div>`
     : `<div class="item"><div><i class="bd ${i.z.mode}">${i.ty}</i> <b>${esc(i.z.title)}</b><p class="mute">${esc(i.cat)} - ${i.z.qcount} questions</p></div><button class="pri sm" onclick="location.hash='#q/${i.z.id}'">Open</button></div>`).join("")}</div>` : `<p class="mute">Nothing here yet. Everything you buy appears here, every time you login.</p>`}${adBox()}`;
@@ -109,9 +65,9 @@ let ff = { t: "all", c: "All" };
 const setFT = v => { ff = { t: v, c: "All" }; freePage(true); }, setFC = v => { ff.c = v; freePage(true); };
 async function freePage(keep) {
   if (!keep) { ff = { t: "all", c: "All" }; app.innerHTML = '<h2 class="ph">Free corner</h2><p class="mute">Loading...</p>'; await loadQuizzes(); }
-  const it = [...PS.filter(p => p.active && p.is_free).map(p => ({ k: "pdf", p, cat: p.category, pyq: p.pyq })), ...QL.filter(z => z.price <= 0 && z.mode !== "live").map(z => ({ k: "quiz", z, cat: z.category, pyq: z.pyq }))];
+  const it = [...PS.filter(p => p.active && p.is_free && !p.course_id).map(p => ({ k: "pdf", p, cat: p.category, pyq: p.pyq })), ...QL.filter(z => z.price <= 0 && !z.course_id && z.mode !== "live").map(z => ({ k: "quiz", z, cat: z.category, pyq: z.pyq }))];
   const tf = it.filter(i => ff.t === "all" || ff.t === i.k || (ff.t === "pyq" && i.pyq));
-  const cats = ["All", ...new Set(tf.map(i => i.cat))], l = tf.filter(i => ff.c === "All" || i.cat === ff.c);
+  const cats = ["All", ...uniqCats(tf.map(i => i.cat))], l = tf.filter(i => ff.c === "All" || k1(i.cat) === k1(ff.c));
   const pdfs = l.filter(i => i.k === "pdf"), qz = l.filter(i => i.k === "quiz");
   app.innerHTML = `<h2 class="ph">Free corner</h2>${chipRow([["all", "All"], ["quiz", "Quizzes"], ["pdf", "PDFs"], ["pyq", "PYQ"]], ff.t, "setFT")}${chipRow(cats.map(c => [c, c]), ff.c, "setFC")}
   ${pdfs.length ? `<h2 class="ph">PDFs</h2><div class="grid">${pdfs.map(i => pcard(i.p)).join("")}</div>` : ""}${qz.length ? `<h2 class="ph">Quizzes</h2><div class="list">${qz.map(i => qRow(i.z)).join("")}</div>` : ""}${l.length ? "" : '<p class="mute">Nothing here yet.</p>'}${adBox()}`;
@@ -161,5 +117,4 @@ async function qDel(id) {
   const { error } = await sb.from("quizzes").delete().eq("id", id);
   if (error) return toast(error.message);
   toast("Quiz deleted"); location.hash === "#admin" ? admin() : location.hash = "#quiz";
-                                                                                                                                        }
-    
+      }
