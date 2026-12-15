@@ -2,7 +2,7 @@
 const courseOpts = () => '<option value="">No course</option>' + COURSES.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join("");
 let cEdit = null;
 const _a3 = admin;
-admin = async () => { await loadCourses(); await _a3(); if (isAdmin()) { courseAdmin(); tidyAdmin(); } };
+admin = async () => { await loadCourses(); await _a3(); if (isAdmin()) { courseAdmin(); bulkAdmin(); tidyAdmin(); } };
 function courseAdmin() {
   const e = COURSES.find(c => c.id === cEdit) || {};
   $(".stats").insertAdjacentHTML("afterend", `<h2 class="ph">${cEdit ? "Edit course" : "Create course (pass)"}</h2><form class="f" onsubmit="saveCourse(event)">
