@@ -1,6 +1,6 @@
 /* Exam's Target part 8: profile, avatars, back guard, fast live quiz */
 const av = (u, n) => u ? `<img class="ava" src="${esc(u)}" alt="">` : `<i class="ava">${esc(((n || "?").trim()[0] || "?").toUpperCase())}</i>`;
-const foot = () => `<div class="foot"><a href="privacy.html">Privacy Policy</a> - <a href="terms.html">Terms</a> - <a href="mailto:support@examstarget.com">Contact us</a><p>support@examstarget.com</p></div>`;
+const foot = () => `<div class="foot"><a href="privacy.html">Privacy Policy</a> - <a href="terms.html">Terms</a> - <a href="refund.html">Refund Policy</a> - <a href="mailto:support@examstarget.com">Contact us</a><p>support@examstarget.com</p></div>`;
 
 /* ---- account: photo, name with pencil ---- */
 let nameEdit = false;
