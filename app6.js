@@ -70,10 +70,18 @@ function cartPage() {
   app.innerHTML = `<h2 class="ph">Cart</h2>${rows.length ? `<div class="list">${rows.map(r => `<div class="item"><div><i class="bd">${r.x.k === "c" ? "COURSE" : "PDF"}</i> <b>${esc(r.it.title || r.it.name)}</b><p class="mute">${rs(r.it.price)}</p></div><button class="out sm" onclick="rmCart(${r.i})">Remove</button></div>`).join("")}</div>
   <div class="qn"><b class="tot">Total ${rs(total)}</b><button class="pri" onclick="payItems(CART.slice())">Pay ${rs(total)}</button></div>` : '<p class="mute">Your cart is empty. Add PDFs or courses to buy them together.</p>'}${adBox()}`;
 }
+/* shows the REAL reason when the server function fails (not just "non-2xx") */
+async function fnMsg(error, data) {
+  if (data?.error) return data.error;
+  if (!error) return "";
+  try { const j = await error.context.json(); return j.error || j.message || j.msg || error.message; } catch (e) { return error.message; }
+}
+buy = id => payItems([{ k: "p", id }]);          // one PDF: same payment flow as the cart
+buyQuiz = id => payItems([{ k: "q", id }]);
 async function payItems(items) {
   if (!user) return needLogin(location.hash || "#home");
   const { data, error } = await sb.functions.invoke("razorpay", { body: { action: "create", items } });
-  if (error || data?.error) return toast(data?.error || "Could not start payment. Try again.");
+  if (error || data?.error) return toast("Payment: " + ((await fnMsg(error, data)) || "could not start. Try again."));
   if (!window.Razorpay) await loadJS(["https://checkout.razorpay.com/v1/checkout.js"]).catch(() => 0);
   if (!window.Razorpay) return toast("Payment window could not load.");
   new Razorpay({
@@ -81,7 +89,7 @@ async function payItems(items) {
     prefill: { email: user.email }, theme: { color: "#111111" },
     handler: async r => {
       const v = await sb.functions.invoke("razorpay", { body: { action: "verify", order_id: r.razorpay_order_id, payment_id: r.razorpay_payment_id, signature: r.razorpay_signature } });
-      if (!v.data?.ok) return toast("Payment could not be verified. Contact support with your payment ID.");
+      if (!v.data?.ok) return toast("Payment could not be verified (" + ((await fnMsg(v.error, v.data)) || "unknown") + "). Contact support with your payment ID " + r.razorpay_payment_id);
       await cartClear(items);
       await loadOwn(); await loadMem(); toast("Payment successful"); location.hash = "#library";
     }
