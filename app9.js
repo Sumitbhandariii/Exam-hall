@@ -58,7 +58,7 @@ async function play(id) {
     : chk ? `<p class="mute">${m ? "Your score: <b>" + f2(m.score) + "/" + f2(m.total) + "</b>. " : ""}${esc(chk)}</p>${/pass/i.test(chk) ? `<button class="pri" onclick="passPopup('${z.course_id || ""}')">Get a pass to re-attempt</button>` : ""}`
     : `<button class="pri" onclick="startQ()">${lv ? "Open live room" : m ? "Re-attempt" : pr ? "Start practice" : "Start quiz"}</button>`;
   const sec = pr ? `<h2 class="ph">Your best score</h2><div class="lb"><p class="mute">${p ? `<b>${p.best}/${p.total}</b> (${p.tries} ${p.tries === 1 ? "try" : "tries"})` : user ? "You have not tried this practice yet." : "Login to save your best score."}</p></div>` : `<h2 class="ph">Leaderboard</h2>${lv ? board(bd.data) : lbHTML(z, bd.data, me)}`;
-  app.innerHTML = `<div class="qh"><span>${badge(z)} ${pb(z)}</span><span class="mute">${esc(z.category)}${z.pyq ? " - PYQ" : ""}</span></div><h1 class="t">${esc(z.title)}</h1>
+  app.innerHTML = `<div class="qh"><span>${badge(z)} ${pb(z)}</span><span class="mute">${esc(z.category)}${z.pyq ? " - PYQ" : ""}</span></div><h1 class="t">${esc(z.title)}</h1>${z.description ? `<p class="desc">${esc(z.description)}</p>` : ""}
   <ul class="feat"><li>${z.qcount} questions${z.mode === "test" ? ", " + z.minutes + " minutes" : lv ? ", " + z.q_secs + " seconds each" : ", instant answer after each question"}</li>
   <li>${f2(z.marks)} mark per correct answer${+z.neg ? ", minus " + f2(z.neg) + " per wrong answer" : ", no negative marking"}</li>${lv ? `<li>${liveSt(z)}</li>` : ""}${!pr ? `<li>${z.reattempt === "none" ? "Re-attempt not allowed" : "Re-attempt: " + (z.reattempt === "pass" ? "pass holders only" : "everyone") + ", up to " + z.max_reattempts}</li>` : ""}${z.expires_at ? `<li>Available until ${new Date(z.expires_at).toLocaleString()}</li>` : ""}<li>${z.price > 0 ? "\u20B9" + z.price : z.course_id ? "Part of a course" : "Free"}</li></ul>
   <div class="acc">${act}</div>${sec}${adBox()}${isAdmin() ? `<div class="acc"><button class="out" onclick="qDel('${id}')">Delete this quiz</button></div>` : ""}`;
@@ -113,5 +113,4 @@ async function coursePage(id) {
   <h2 class="ph">Course toppers</h2>${board(tb.data)}
   <h2 class="ph">Inside this course</h2><div id="ci"></div>${adBox()}`;
   drawCI();
-                                                                              }
-                                                                                                                                                                                                                                        
+}
