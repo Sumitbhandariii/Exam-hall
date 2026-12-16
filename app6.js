@@ -11,7 +11,7 @@ async function loadMem() {
   MEM = []; PROF = null; HASPASS = false; if (!user) return;
   const [m, p] = await Promise.all([sb.from("memberships").select("course_id,expires_at").eq("user_id", user.id), sb.from("profiles").select("display_name,avatar_url").eq("user_id", user.id).maybeSingle()]);
   MEM = m.data || []; PROF = p.data; HASPASS = MEM.some(x => new Date(x.expires_at) > new Date());
-  PS.filter(p => p.course_id && memOf(p.course_id)).forEach(p => OWN.add(p.id));   // course PDFs count as owned
+  PS.filter(p => p.course_id && (memOf(p.course_id) || isFreeC(p.course_id))).forEach(p => OWN.add(p.id));   // course PDFs count as owned
 }
 async function ownedQuizzes() {
   const cids = MEM.filter(m => new Date(m.expires_at) > new Date()).map(m => m.course_id), ids = [...OWNQ];
@@ -98,14 +98,14 @@ async function payItems(items) {
 
 /* ---- courses ---- */
 const coff = c => c.mrp > c.price ? Math.round((1 - c.price / c.mrp) * 100) : 0;
-const cprice = c => `<span class="pr">${rs(c.price)}</span>${coff(c) ? `<s>${rs(c.mrp)}</s><span class="off">${coff(c)}% off</span>` : ""}`;
+const cprice = c => c.price === 0 ? '<span class="free">FREE</span>' : `<span class="pr">${rs(c.price)}</span>${coff(c) ? `<s>${rs(c.mrp)}</s><span class="off">${coff(c)}% off</span>` : ""}`;
 const ccard = c => `<a class="ccard" href="#course/${c.id}">${c.cover_url ? `<img class="cimg" src="${esc(c.cover_url)}" alt="">` : ""}<i class="cbd">${c.days ? c.days + " days" : "Lifetime"}</i><h3>${esc(c.title)}</h3><p class="mute">${esc((c.perks || []).slice(0, 3).join(" - "))}</p><div class="pl">${cprice(c)}</div>${memOf(c.id) ? '<span class="own">Active</span>' : ""}</a>`;
 function coursesPage() {
   const l = COURSES.filter(c => c.active);
   app.innerHTML = `<h2 class="ph">Courses</h2><p class="mute">PDFs and quizzes together. While a course is active: no ads and re-attempts.</p>${l.length ? `<div class="grid2">${l.map(ccard).join("")}</div>` : '<p class="mute">No courses yet.</p>'}${adBox()}`;
 }
 function passPopup(cid) {
-  const l = COURSES.filter(c => c.active && (!cid || c.id === cid)), d = document.createElement("div"); d.className = "mdl";
+  const l = COURSES.filter(c => c.active && c.price > 0 && (!cid || c.id === cid)), d = document.createElement("div"); d.className = "mdl";
   d.innerHTML = `<div class="mbox pp"><h2>Get a pass</h2>${l.length ? l.map(c => `<div class="pcard"><b>${esc(c.title)}</b> <span class="pr">${rs(c.price)}</span><ul class="feat">${((c.perks || []).length ? c.perks : ["No ads", "Re-attempts", "All PDFs and quizzes in the course"]).map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="mute">${c.days ? c.days + " days" : "Lifetime"}</p><button class="pri" onclick="this.closest('.mdl').remove();payItems([{k:'c',id:'${c.id}'}])">Buy for ${rs(c.price)}</button></div>`).join("") : '<p class="mute">No pass is available right now.</p>'}<button class="out" id="pno">Close</button></div>`;
   document.body.appendChild(d); d.querySelector("#pno").onclick = () => d.remove();
 }
@@ -136,4 +136,4 @@ library = async function (keep) {
   const act = MEM.filter(m => new Date(m.expires_at) > new Date()).map(m => ({ m, c: COURSES.find(x => x.id === m.course_id) })).filter(x => x.c);
   if (act.length) $("h2.ph").insertAdjacentHTML("afterend", `<div class="pcs">${act.map(({ m, c }) => passCard(m, c)).join("")}</div>`);
 };
-        
+  
