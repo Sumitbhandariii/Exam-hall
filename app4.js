@@ -94,7 +94,7 @@ async function quizAdmin() {
   <details><summary>File format</summary><pre>[{"q":"15% of 200?","o":["20","25","30","35"],"a":"C","e":"optional explanation"}]</pre><p>Or one line per question: Question | A | B | C | D | correct letter | explanation</p></details>
   <button class="pri">Create quiz</button></form>
   <h2 class="ph">Quizzes</h2><div class="list">${(data || []).map(z => `<div class="item"><div>${badge(z)} ${pb(z)}<b>${esc(z.title)}</b><p class="mute">${esc(z.category)} - ${z.qcount} questions - ${z.price > 0 ? "\u20B9" + z.price : "free"}${z.active ? "" : " - hidden"}${z.mode === "live" && z.starts_at ? " - " + new Date(z.starts_at).toLocaleString() : ""}${z.expires_at ? " - expires " + new Date(z.expires_at).toLocaleString() : ""}</p></div>
-  <div class="acts"><button onclick="location.hash='#q/${z.id}'">Open</button><button onclick="qSet('${z.id}',{active:${!z.active}})">${z.active ? "Hide" : "Show"}</button>${z.mode === "live" ? `<button onclick="qResched('${z.id}')">Reschedule</button>` : ""}<button onclick="qDel('${z.id}')">Delete</button></div></div>`).join("") || '<div class="item mute">No quizzes yet.</div>'}</div>`);
+  <div class="acts"><button onclick="location.hash='#q/${z.id}'">Open</button><button onclick="qEdit('${z.id}')">Edit</button><button onclick="qSet('${z.id}',{active:${!z.active}})">${z.active ? "Hide" : "Show"}</button>${z.mode === "live" ? `<button onclick="qResched('${z.id}')">Reschedule</button>` : ""}<button onclick="qDel('${z.id}')">Delete</button></div></div>`).join("") || '<div class="item mute">No quizzes yet.</div>'}</div>`);
 }
 async function saveQuiz(e) {
   e.preventDefault(); const E = e.target.elements, b = e.target.querySelector(".pri"); let zid = null;
@@ -117,4 +117,4 @@ async function qDel(id) {
   const { error } = await sb.from("quizzes").delete().eq("id", id);
   if (error) return toast(error.message);
   toast("Quiz deleted"); location.hash === "#admin" ? admin() : location.hash = "#quiz";
-      }
+}
