@@ -53,6 +53,7 @@ async function play(id) {
     user && pr ? sb.from("practice_scores").select("best,total,tries").eq("quiz_id", id).eq("user_id", user.id).maybeSingle() : { data: null }]);
   const m = mine.data?.[0], me = (rk.data || []).find(x => x.quiz_id === id), p = ps.data;
   const chk = user && !pr ? (await sb.rpc("attempt_check", { p_quiz: id })).data : null;
+  const st = user && !pr ? (await sb.rpc("attempt_stats", { p_quiz: id })).data : null;
   const act = z.course_id && locked(z) ? `<p class="mute">This quiz is part of a course.</p><button class="pri" onclick="location.hash='#course/${z.course_id}'">View course</button>`
     : locked(z) ? `<button class="pri" onclick="${user ? `buyQuiz('${id}')` : `needLogin('#q/${id}')`}">Buy for \u20B9${z.price}</button>`
     : chk ? `<p class="mute">${m ? "Your score: <b>" + f2(m.score) + "/" + f2(m.total) + "</b>. " : ""}${esc(chk)}</p>${/pass/i.test(chk) ? `<button class="pri" onclick="passPopup('${z.course_id || ""}')">Get a pass to re-attempt</button>` : ""}`
@@ -60,7 +61,7 @@ async function play(id) {
   const sec = pr ? `<h2 class="ph">Your best score</h2><div class="lb"><p class="mute">${p ? `<b>${p.best}/${p.total}</b> (${p.tries} ${p.tries === 1 ? "try" : "tries"})` : user ? "You have not tried this practice yet." : "Login to save your best score."}</p></div>` : `<h2 class="ph">Leaderboard</h2>${lv ? board(bd.data) : lbHTML(z, bd.data, me)}`;
   app.innerHTML = `<div class="qh"><span>${badge(z)} ${pb(z)}</span><span class="mute">${esc(z.category)}${z.pyq ? " - PYQ" : ""}</span></div><h1 class="t">${esc(z.title)}</h1>${z.description ? `<p class="desc">${esc(z.description)}</p>` : ""}
   <ul class="feat"><li>${z.qcount} questions${z.mode === "test" ? ", " + z.minutes + " minutes" : lv ? ", " + z.q_secs + " seconds each" : ", instant answer after each question"}</li>
-  <li>${f2(z.marks)} mark per correct answer${+z.neg ? ", minus " + f2(z.neg) + " per wrong answer" : ", no negative marking"}</li>${lv ? `<li>${liveSt(z)}</li>` : ""}${!pr ? `<li>${z.reattempt === "none" ? "Re-attempt not allowed" : "Re-attempt: " + (z.reattempt === "pass" ? "pass holders only" : "everyone") + ", up to " + z.max_reattempts}</li>` : ""}${z.expires_at ? `<li>Available until ${new Date(z.expires_at).toLocaleString()}</li>` : ""}<li>${z.price > 0 ? "\u20B9" + z.price : z.course_id ? "Part of a course" : "Free"}</li></ul>
+  <li>${f2(z.marks)} mark per correct answer${+z.neg ? ", minus " + f2(z.neg) + " per wrong answer" : ", no negative marking"}</li>${lv ? `<li>${liveSt(z)}</li>` : ""}${!pr ? `<li>${z.reattempt === "none" ? "Re-attempt not allowed" : "Re-attempt: " + (z.reattempt === "pass" ? "pass holders only" : "everyone") + ", up to " + z.max_reattempts + (st && st.used ? " (" + Math.max(0, st.max - Math.max(0, st.used - 1)) + " left)" : "")}</li>` : ""}${z.expires_at ? `<li>Available until ${new Date(z.expires_at).toLocaleString()}</li>` : ""}<li>${z.price > 0 ? "\u20B9" + z.price : z.course_id ? "Part of a course" : "Free"}</li></ul>
   <div class="acc">${act}</div>${sec}${adBox()}${isAdmin() ? `<div class="acc"><button class="out" onclick="qDel('${id}')">Delete this quiz</button></div>` : ""}`;
 }
 /* a test counts as used the moment it starts (so leaving in the middle wastes the attempt) */
@@ -103,13 +104,13 @@ async function coursePage(id) {
   const c = COURSES.find(x => x.id === id); if (!c) return app.innerHTML = '<p class="mute">Course not found.</p>';
   app.innerHTML = '<p class="mute">Loading...</p>';
   const [zr, tb] = await Promise.all([sb.from("quizzes").select("*").eq("course_id", id).eq("active", true), sb.from("course_board").select("*").eq("course_id", id).order("points", { ascending: false }).limit(3)]);
-  const m = memOf(id), open = m || isAdmin();
+  const m = memOf(id), open = m || isAdmin() || c.price === 0;
   const items = [...PS.filter(p => p.course_id === id && p.active).map(p => ({ k: "p", t: p.name, s: p.section, id: p.id })), ...(zr.data || []).filter(alive).map(z => ({ k: "q", t: z.title, s: z.section, id: z.id, z }))];
   CI = { items, open }; CF = { t: "all", s: "All" };
   app.innerHTML = `${c.cover_url ? `<img class="cimg" src="${esc(c.cover_url)}" alt="">` : ""}<div class="hero"><h1>${esc(c.title)}</h1><p>${c.days ? c.days + " days access" : "Lifetime access"}</p></div>
   <div class="pl big">${cprice(c)}</div>${m ? `<p class="own">Active - ${till(m)} - ${daysLeft(m)}</p>` : ""}${c.description ? `<p class="desc">${esc(c.description)}</p>` : ""}
   <ul class="feat">${(c.perks || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-  <div class="qn">${m ? `<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Extend for ${rs(c.price)}</button>` : `${cartBtn("c", id)}<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Buy now</button>`}</div>
+  <div class="qn">${c.price === 0 ? '<p class="mute">Free course: open to everyone. No ads-free or re-attempt benefits (those come with a paid course).</p>' : m ? `<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Extend for ${rs(c.price)}</button>` : `${cartBtn("c", id)}<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Buy now</button>`}</div>
   <h2 class="ph">Course toppers</h2>${board(tb.data)}
   <h2 class="ph">Inside this course</h2><div id="ci"></div>${adBox()}`;
   drawCI();
