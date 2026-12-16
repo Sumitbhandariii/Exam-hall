@@ -7,7 +7,7 @@ function courseAdmin() {
   const e = COURSES.find(c => c.id === cEdit) || {};
   $(".stats").insertAdjacentHTML("afterend", `<h2 class="ph">${cEdit ? "Edit course" : "Create course (pass)"}</h2><form class="f" onsubmit="saveCourse(event)">
   <label>Course name<input name="t" required value="${esc(e.title)}"></label>
-  <div class="two"><label>Price \u20B9<input name="price" type="number" min="1" required value="${e.price ?? ""}"></label><label>MRP \u20B9 (optional)<input name="mrp" type="number" min="0" value="${esc(e.mrp)}"></label></div>
+  <div class="two"><label>Price \u20B9 (0 = free course)<input name="price" type="number" min="0" required value="${e.price ?? ""}"></label><label>MRP \u20B9 (optional)<input name="mrp" type="number" min="0" value="${esc(e.mrp)}"></label></div>
   <label>Days of access (0 = lifetime)<input name="days" type="number" min="0" value="${e.days ?? 30}"></label>
   <label>Course image (optional)${cEdit ? ", leave empty to keep" : ""}<input name="cover" type="file" accept="image/*"></label>
   <label>Description<textarea name="d" rows="3">${esc(e.description)}</textarea></label>
@@ -57,4 +57,4 @@ function tidyAdmin() {
     }
     if (edit) setTimeout(() => d.scrollIntoView({ behavior: "smooth" }), 60);
   });
-}
+      }
