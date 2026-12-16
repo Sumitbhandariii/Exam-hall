@@ -76,9 +76,8 @@ async function saveQuizEdit(ev) {
 const _fin11 = finish;
 finish = async function () {
   await _fin11();
-  if (!Q || Q.z.mode !== "test" || view() !== "play") return;
+  if (!Q || Q.z.mode === "live" || view() !== "play") return;
   const { data: st } = await sb.rpc("attempt_stats", { p_quiz: Q.z.id }); if (!st) return;
   const left = Math.max(0, st.max - Math.max(0, st.used - 1));
   $(".acc")?.insertAdjacentHTML("beforeend", `<p class="mute">Attempt ${st.used} done. ${st.policy === "none" ? "Re-attempt is not allowed." : left ? left + " re-attempt" + (left > 1 ? "s" : "") + " left." : "No re-attempts left."}</p>`);
 };
-    
