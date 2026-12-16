@@ -52,23 +52,23 @@ async function play(id) {
     user && z.mode === "test" ? sb.rpc("my_ranks") : { data: [] },
     user && pr ? sb.from("practice_scores").select("best,total,tries").eq("quiz_id", id).eq("user_id", user.id).maybeSingle() : { data: null }]);
   const m = mine.data?.[0], me = (rk.data || []).find(x => x.quiz_id === id), p = ps.data;
-  const chk = user && !pr ? (await sb.rpc("attempt_check", { p_quiz: id })).data : null;
-  const st = user && !pr ? (await sb.rpc("attempt_stats", { p_quiz: id })).data : null;
+  const chk = user ? (await sb.rpc("attempt_check", { p_quiz: id })).data : null;
+  const st = user ? (await sb.rpc("attempt_stats", { p_quiz: id })).data : null;
   const act = z.course_id && locked(z) ? `<p class="mute">This quiz is part of a course.</p><button class="pri" onclick="location.hash='#course/${z.course_id}'">View course</button>`
     : locked(z) ? `<button class="pri" onclick="${user ? `buyQuiz('${id}')` : `needLogin('#q/${id}')`}">Buy for \u20B9${z.price}</button>`
     : chk ? `<p class="mute">${m ? "Your score: <b>" + f2(m.score) + "/" + f2(m.total) + "</b>. " : ""}${esc(chk)}</p>${/pass/i.test(chk) ? `<button class="pri" onclick="passPopup('${z.course_id || ""}')">Get a pass to re-attempt</button>` : ""}`
-    : `<button class="pri" onclick="startQ()">${lv ? "Open live room" : m ? "Re-attempt" : pr ? "Start practice" : "Start quiz"}</button>`;
+    : `<button class="pri" onclick="startQ()">${lv ? "Open live room" : (m || (pr && st && st.used)) ? "Re-attempt" : pr ? "Start practice" : "Start quiz"}</button>`;
   const sec = pr ? `<h2 class="ph">Your best score</h2><div class="lb"><p class="mute">${p ? `<b>${p.best}/${p.total}</b> (${p.tries} ${p.tries === 1 ? "try" : "tries"})` : user ? "You have not tried this practice yet." : "Login to save your best score."}</p></div>` : `<h2 class="ph">Leaderboard</h2>${lv ? board(bd.data) : lbHTML(z, bd.data, me)}`;
   app.innerHTML = `<div class="qh"><span>${badge(z)} ${pb(z)}</span><span class="mute">${esc(z.category)}${z.pyq ? " - PYQ" : ""}</span></div><h1 class="t">${esc(z.title)}</h1>${z.description ? `<p class="desc">${esc(z.description)}</p>` : ""}
   <ul class="feat"><li>${z.qcount} questions${z.mode === "test" ? ", " + z.minutes + " minutes" : lv ? ", " + z.q_secs + " seconds each" : ", instant answer after each question"}</li>
-  <li>${f2(z.marks)} mark per correct answer${+z.neg ? ", minus " + f2(z.neg) + " per wrong answer" : ", no negative marking"}</li>${lv ? `<li>${liveSt(z)}</li>` : ""}${!pr ? `<li>${z.reattempt === "none" ? "Re-attempt not allowed" : "Re-attempt: " + (z.reattempt === "pass" ? "pass holders only" : "everyone") + ", up to " + z.max_reattempts + (st && st.used ? " (" + Math.max(0, st.max - Math.max(0, st.used - 1)) + " left)" : "")}</li>` : ""}${z.expires_at ? `<li>Available until ${new Date(z.expires_at).toLocaleString()}</li>` : ""}<li>${z.price > 0 ? "\u20B9" + z.price : z.course_id ? "Part of a course" : "Free"}</li></ul>
+  <li>${f2(z.marks)} mark per correct answer${+z.neg ? ", minus " + f2(z.neg) + " per wrong answer" : ", no negative marking"}</li>${lv ? `<li>${liveSt(z)}</li>` : ""}${true ? `<li>${z.reattempt === "none" ? "Re-attempt not allowed" : "Re-attempt: " + (z.reattempt === "pass" ? "pass holders only" : "everyone") + ", up to " + z.max_reattempts + (st && st.used ? " (" + Math.max(0, st.max - Math.max(0, st.used - 1)) + " left)" : "")}</li>` : ""}${z.expires_at ? `<li>Available until ${new Date(z.expires_at).toLocaleString()}</li>` : ""}<li>${z.price > 0 ? "\u20B9" + z.price : z.course_id ? "Part of a course" : "Free"}</li></ul>
   <div class="acc">${act}</div>${sec}${adBox()}${isAdmin() ? `<div class="acc"><button class="out" onclick="qDel('${id}')">Delete this quiz</button></div>` : ""}`;
 }
 /* a test counts as used the moment it starts (so leaving in the middle wastes the attempt) */
 async function beginQ(z, qs) {
   stopAll();
-  if (z.mode === "test") {
-    const { error } = await sb.rpc("start_attempt", { p_quiz: z.id });
+  if (z.mode === "test" || z.mode === "practice") {
+    const { error } = await sb.rpc(z.mode === "test" ? "start_attempt" : "start_practice", { p_quiz: z.id });
     if (error) return /pass/i.test(error.message) ? passPopup(z.course_id || "") : toast(error.message);
   }
   Q = { z, qs, i: 0, ans: {}, res: {}, seen: new Set(), flag: new Set(), t0: Date.now(), end: Date.now() + z.minutes * 60000, done: 0, sc: 0 };
