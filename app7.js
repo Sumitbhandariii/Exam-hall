@@ -43,7 +43,7 @@ route = function () {
   const to = location.hash;
   if (busyQ() && view() === "play" && !to.startsWith("#q/")) {
     history.pushState(null, "", QH || "#quiz");
-    const msg = Q ? (Q.z.mode === "test" ? "If you go back now, this attempt will be wasted and counted as used." : "If you go back now, your progress in this practice will be lost.") : "The live quiz keeps running. You will miss the questions while you are away.";
+    const msg = Q ? "If you go back now, this attempt will be wasted and counted as used." : "The live quiz keeps running. You will miss the questions while you are away.";
     return ask("Leave this quiz?", msg, "Leave quiz", () => { if (Q) Q.done = 1; stopAll(); location.hash = to; });
   }
   if (to.startsWith("#q/")) QH = to;
@@ -78,4 +78,4 @@ async function drawFinal(lv) {
     : /pass/i.test(chk) ? `<div class="acc"><p class="mute">${esc(chk)}</p><button class="pri" onclick="passPopup('${lv.z.course_id || ""}')">Get a pass to re-attempt</button></div>` : `<p class="mute">${esc(chk)}</p>`;
   app.innerHTML = `<div class="acc"><i class="bd live">LIVE</i><h2>${esc(lv.z.title)}: final results</h2><p class="mute">${c.count || 0} players took part</p></div>${board(a.data)}
   ${r.items ? `<h2 class="ph">Answers</h2>${reviewHTML(r.items, r.played)}` : ""}${cta}<div class="qn"><a class="out btn" href="#quiz">All quizzes</a></div>${adBox()}`;
-}
+    }
