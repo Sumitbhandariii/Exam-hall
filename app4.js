@@ -65,7 +65,7 @@ let ff = { t: "all", c: "All" };
 const setFT = v => { ff = { t: v, c: "All" }; freePage(true); }, setFC = v => { ff.c = v; freePage(true); };
 async function freePage(keep) {
   if (!keep) { ff = { t: "all", c: "All" }; app.innerHTML = '<h2 class="ph">Free corner</h2><p class="mute">Loading...</p>'; await loadQuizzes(); }
-  const it = [...PS.filter(p => p.active && p.is_free && !p.course_id).map(p => ({ k: "pdf", p, cat: p.category, pyq: p.pyq })), ...QL.filter(z => z.price <= 0 && !z.course_id && z.mode !== "live").map(z => ({ k: "quiz", z, cat: z.category, pyq: z.pyq }))];
+  const it = [...PS.filter(p => p.active && p.is_free).map(p => ({ k: "pdf", p, cat: p.category, pyq: p.pyq })), ...QL.filter(z => z.price <= 0 && !z.course_id && z.mode !== "live").map(z => ({ k: "quiz", z, cat: z.category, pyq: z.pyq }))];
   const tf = it.filter(i => ff.t === "all" || ff.t === i.k || (ff.t === "pyq" && i.pyq));
   const cats = ["All", ...uniqCats(tf.map(i => i.cat))], l = tf.filter(i => ff.c === "All" || k1(i.cat) === k1(ff.c));
   const pdfs = l.filter(i => i.k === "pdf"), qz = l.filter(i => i.k === "quiz");
@@ -78,6 +78,7 @@ async function quizAdmin() {
   const { data } = await sb.from("quizzes").select("*").order("created_at", { ascending: false });
   app.insertAdjacentHTML("beforeend", `<h2 class="ph">Create quiz</h2><form class="f" onsubmit="saveQuiz(event)">
   <label>Title<input name="t" required></label>
+  <label>Description (optional)<textarea name="d" rows="2"></textarea></label>
   <div class="two"><label>Category<input name="c" placeholder="e.g. SSC, Hindi"></label>
   <label>Type<select name="mode" onchange="$('#lvf').hidden=this.value!=='live';$('#mnf').hidden=this.value!=='test'"><option value="test">Test (timer, leaderboard)</option><option value="practice">Practice (instant answer)</option><option value="live">Live (everyone together)</option></select></label></div>
   <label>Repeat type<select name="period"><option value="normal">Normal (stays until you delete it)</option><option value="daily">Daily (one attempt, deleted after 24 hours)</option><option value="weekly">Weekly (one attempt, deleted after 7 days)</option><option value="monthly">Monthly (one attempt, deleted after 30 days)</option></select></label>
@@ -103,7 +104,7 @@ async function saveQuiz(e) {
     if (mode === "live" && !E.start.value) throw new Error("Choose the live start time");
     b.disabled = true;
     const base = mode === "live" ? new Date(E.start.value) : new Date();
-    const { data: z, error } = await sb.from("quizzes").insert({ title: E.t.value, category: E.c.value || "General", mode, period: per, pyq: E.pyq.checked, expires_at: PER[per] ? new Date(+base + PER[per] * 864e5).toISOString() : null, minutes: +E.min.value || 10, marks: +E.marks.value || 1, neg: E.negon.checked ? +E.neg.value || 0 : 0, price: 0, course_id: E.course.value || null, section: E.section.value.trim() || null, reattempt: E.reat.value, max_reattempts: +E.maxr.value || 0, starts_at: mode === "live" ? base.toISOString() : null, q_secs: +E.qsecs.value || 20, qcount: rows.length }).select().single();
+    const { data: z, error } = await sb.from("quizzes").insert({ title: E.t.value, description: E.d.value.trim() || null, category: E.c.value || "General", mode, period: per, pyq: E.pyq.checked, expires_at: PER[per] ? new Date(+base + PER[per] * 864e5).toISOString() : null, minutes: +E.min.value || 10, marks: +E.marks.value || 1, neg: E.negon.checked ? +E.neg.value || 0 : 0, price: 0, course_id: E.course.value || null, section: E.section.value.trim() || null, reattempt: E.reat.value, max_reattempts: +E.maxr.value || 0, starts_at: mode === "live" ? base.toISOString() : null, q_secs: +E.qsecs.value || 20, qcount: rows.length }).select().single();
     if (error) throw error; zid = z.id;
     const { data: qs, error: e2 } = await sb.from("questions").insert(rows.map((r, i) => ({ quiz_id: z.id, q: r.q, options: r.o, pos: i, explanation: r.e }))).select();
     if (e2) throw e2;
@@ -117,4 +118,4 @@ async function qDel(id) {
   const { error } = await sb.from("quizzes").delete().eq("id", id);
   if (error) return toast(error.message);
   toast("Quiz deleted"); location.hash === "#admin" ? admin() : location.hash = "#quiz";
-}
+  }
