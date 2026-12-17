@@ -71,7 +71,7 @@ function loginPage() {
 
 /* ---------- store ---------- */
 function home(free) {
-  const base = PS.filter(p => p.active && (!free || p.is_free));
+  const base = PS.filter(p => p.active && (free ? p.is_free : (p.price > 0 || p.is_free)));
   const cats = ["All", ...new Set(base.map(p => p.category))];
   if (!cats.includes(cat)) cat = "All";
   app.innerHTML = (free
@@ -83,7 +83,7 @@ function home(free) {
 function drawGrid() {
   if (!$("#grid")) return;
   const free = view() === "free", s = q.trim().toLowerCase();
-  const l = PS.filter(p => p.active && (!free || p.is_free) && (cat === "All" || p.category === cat) && (!s || (p.name + p.category).toLowerCase().includes(s)));
+  const l = PS.filter(p => p.active && (free ? p.is_free : (p.price > 0 || p.is_free)) && (cat === "All" || p.category === cat) && (!s || (p.name + p.category).toLowerCase().includes(s)));
   $("#grid").innerHTML = l.map(p => `<a class="card" href="#p/${p.id}"><div class="im">${img(p)}${p.is_free ? '<i class="tag">FREE</i>' : off(p) ? `<i class="tag g">${off(p)}% OFF</i>` : ""}</div>
   <div class="b"><small>${esc(p.category)}</small><h3>${esc(p.name)}</h3><div class="pl">${priceHTML(p)}</div>${OWN.has(p.id) ? '<span class="own">Purchased</span>' : ""}</div></a>`).join("") || `<p class="mute">No products found.</p>`;
 }
@@ -147,8 +147,8 @@ async function admin() {
   <form class="f" onsubmit="save(event)">
     <label>Name<input name="pname" required value="${esc(e.name)}"></label>
     <div class="two"><label>MRP, original price (\u20B9)<input name="mrp" type="number" min="0" value="${esc(e.mrp)}"></label>
-    <label>Selling price (\u20B9)<input name="price" type="number" min="0" value="${e.price ?? ""}" ${e.is_free ? "disabled" : "required"}></label></div>
-    <label class="ck"><input type="checkbox" name="free" ${e.is_free ? "checked" : ""} onchange="this.form.price.disabled=this.checked;this.form.price.required=!this.checked"> Free product (shows in Free corner, no payment)</label>
+    <label>Selling price (\u20B9)<input name="price" type="number" min="0" value="${e.price ?? ""}" ${e.is_free ? "disabled" : ""}></label></div>
+    <label class="ck"><input type="checkbox" name="free" ${e.is_free ? "checked" : ""} onchange="this.form.price.disabled=this.checked;this.form.price.required=false"> Free product (shows in Free corner, no payment)</label>
     <label>Category<input name="cat" value="${esc(e.category)}" placeholder="e.g. SSC, Class 12, Coding"></label>
     <label>Details<textarea name="desc" rows="5">${esc(e.description)}</textarea></label>
     <label>Cover photo${editId ? " (leave empty to keep)" : ""}<input name="cover" type="file" accept="image/*"></label>
@@ -182,5 +182,5 @@ async function del(id) {
   if (!confirm("Delete this product?")) return;
   const { error } = await sb.from("products").delete().eq("id", id);
   if (error) toast("Can't delete a product that has orders. Hide it instead."); else { await loadProducts(); admin(); }
-      }
-      
+    }
+    
