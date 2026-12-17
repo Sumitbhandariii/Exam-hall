@@ -37,7 +37,11 @@ async function readPdf(id) {
   app.innerHTML = `<div class="rbar"><button class="out sm" onclick="history.back()">Back</button><b>${esc(p.name)}</b><span><button class="out sm" onclick="rz(-0.25)">-</button> <button class="out sm" onclick="rz(0.25)">+</button></span></div><div id="rp" class="rp"></div>`;
   drawPages();
 }
-const rz = d => { RD.z = Math.min(3, Math.max(0.5, RD.z + d)); drawPages(); };
+async function rz(d) {
+  const cur = [...document.querySelectorAll(".pgbox")].find(x => x.getBoundingClientRect().bottom > 70)?.dataset.n;
+  RD.z = Math.min(3, Math.max(0.5, RD.z + d)); await drawPages();
+  document.querySelector(`.pgbox[data-n="${cur}"]`)?.scrollIntoView();
+}
 async function drawPages() {
   const box = $("#rp"), g = RD, v1 = (await g.pdf.getPage(1)).getViewport({ scale: 1 });
   const W = Math.min(box.clientWidth || 360, 900) * g.z, ratio = v1.height / v1.width;
@@ -112,7 +116,8 @@ async function save(ev) {
   try {
     const up = async (bk, fl) => { const p = crypto.randomUUID() + "." + fl.name.split(".").pop(); const { error } = await sb.storage.from(bk).upload(p, fl); if (error) throw error; return p; };
     const fr = E.free.checked;
-    const row = { name: E.pname.value, description: E.desc.value, category: E.cat.value || "General", is_free: fr, price: fr ? 0 : +E.price.value, mrp: +E.mrp.value || null, pyq: !!E.pyq?.checked, course_id: E.course?.value || null, section: E.section?.value.trim() || null };
+    if (!fr && !(+E.price.value > 0) && !E.course?.value) throw new Error("Add a price, or tick Free, or choose a course");
+    const row = { name: E.pname.value, description: E.desc.value, category: E.cat.value || "General", is_free: fr, price: fr ? 0 : +E.price.value || 0, mrp: +E.mrp.value || null, pyq: !!E.pyq?.checked, course_id: E.course?.value || null, section: E.section?.value.trim() || null };
     if (E.cover.files[0]) row.cover_url = sb.storage.from("covers").getPublicUrl(await up("covers", E.cover.files[0])).data.publicUrl;
     const fl = E.file.files[0];
     if (fl) {
@@ -124,4 +129,4 @@ async function save(ev) {
     if (r.error) throw r.error;
     toast(editId ? "Saved" : "Published"); editId = null; await loadProducts(); admin();
   } catch (x) { toast(x.message); b.disabled = false; b.textContent = lbl; }
-                                          }
+}
