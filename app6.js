@@ -123,6 +123,11 @@ detail = function (id) {
   _d6(id);
   const p = PS.find(x => x.id === id); if (!p) return;
   const buy = $(".bar > .pri");
+  if (buy && p.course_id && !(p.price > 0) && !p.is_free && !OWN.has(p.id) && !isAdmin()) {
+    $(".bar .pl").innerHTML = '<span class="mute">Part of a course</span>';
+    buy.replaceWith(Object.assign(document.createElement("button"), { className: "pri", textContent: "View course", onclick: () => location.hash = "#course/" + p.course_id }));
+    return;
+  }
   if (buy && !OWN.has(p.id) && !isAdmin() && !p.is_free) {
     const w = document.createElement("div"); w.className = "dacts"; buy.replaceWith(w);
     w.innerHTML = cartBtn("p", p.id); w.append(buy);
@@ -136,4 +141,4 @@ library = async function (keep) {
   const act = MEM.filter(m => new Date(m.expires_at) > new Date()).map(m => ({ m, c: COURSES.find(x => x.id === m.course_id) })).filter(x => x.c);
   if (act.length) $("h2.ph").insertAdjacentHTML("afterend", `<div class="pcs">${act.map(({ m, c }) => passCard(m, c)).join("")}</div>`);
 };
-  
+                                                                                                               
