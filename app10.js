@@ -9,6 +9,7 @@ function bulkAdmin() {
   <div class="two"><label>Marks per correct<input name="bmarks" type="number" min="0.1" step="0.01" value="1"></label><label>Default time (minutes)<input name="bmin" type="number" min="1" value="30"></label></div>
   <div class="two"><label class="ck"><input type="checkbox" name="bneg" onchange="$('#bngf').hidden=!this.checked"> Negative marking</label><label id="bngf" hidden>Cut per wrong answer<input name="bnegv" type="number" min="0" step="0.01" value="0.25"></label></div>
   <div class="two"><label>Re-attempt<select name="breat"><option value="pass">Pass holders only</option><option value="all">Everyone</option><option value="none">Not allowed</option></select></label><label>Max re-attempts<input name="bmaxr" type="number" min="0" value="3"></label></div>
+  <label class="ck"><input type="checkbox" name="bfeat"> Show every quiz's toppers at the top of the course page (only if a course is chosen)</label>
   <label class="ck"><input type="checkbox" name="bskip" checked> Skip quizzes whose title already exists</label>
   <details><summary>File format and prompt for Gemini</summary><pre>[{"title":"Quiz name","category":"Hindi","description":"optional","section":"optional course topic (default: category)","pyq":false,"minutes":30,"period":"normal","questions":[{"q":"Question","o":["A","B","C","D"],"a":"C","e":"explanation"}]}]</pre>
   <p>Only title, category and questions are needed. Type, negative marking, marks, course and re-attempt are chosen above and apply to every quiz in the file.</p><p><b>Prompt to give Gemini:</b></p><pre>${esc(BULK_PROMPT)}</pre></details>
@@ -44,7 +45,7 @@ async function bulkGo(ev) {
       list = list.filter(z => !have.has(k1(z.title)));
       if (!list.length) throw new Error("All " + total + " quizzes already exist, so nothing was uploaded");
     }
-    const rows = list.map(z => ({ title: z.title, category: z.category, description: z.description, mode, period: z.period, pyq: z.pyq, expires_at: PER[z.period] ? new Date(Date.now() + PER[z.period] * 864e5).toISOString() : null, minutes: z.minutes || +E.bmin.value || 30, marks: +E.bmarks.value || 1, neg: E.bneg.checked ? +E.bnegv.value || 0 : 0, price: 0, course_id: course, section: z.section, reattempt: E.breat.value, max_reattempts: +E.bmaxr.value || 0, qcount: z.qs.length }));
+    const rows = list.map(z => ({ title: z.title, category: z.category, description: z.description, mode, period: z.period, pyq: z.pyq, featured: !!course && E.bfeat.checked, expires_at: PER[z.period] ? new Date(Date.now() + PER[z.period] * 864e5).toISOString() : null, minutes: z.minutes || +E.bmin.value || 30, marks: +E.bmarks.value || 1, neg: E.bneg.checked ? +E.bnegv.value || 0 : 0, price: 0, course_id: course, section: z.section, reattempt: E.breat.value, max_reattempts: +E.bmaxr.value || 0, qcount: z.qs.length }));
     const ids = [];
     for (let i = 0; i < rows.length; i += 40) {
       say("Creating quizzes " + Math.min(i + 40, rows.length) + "/" + rows.length + "...");
