@@ -21,7 +21,7 @@ async function lbAll(id, btn) {
 
 /* ---- quiz tab ---- */
 let QX = { top: {}, me: {}, pr: {} };
-const bestLine = z => { const p = QX.pr[z.id]; return `<div class="lb"><p class="mute">${p ? `Your best score: <b>${p.best}/${p.total}</b> (${p.tries} ${p.tries === 1 ? "try" : "tries"})` : "You have not tried this practice yet."}</p></div>`; };
+const bestLine = z => { const p = QX.pr[z.id]; return `<div class="lb"><p class="mute">${p ? `Your best score: <b>${f2(p.best)}/${f2(p.total)}</b> (${p.tries} ${p.tries === 1 ? "try" : "tries"})` : "You have not tried this practice yet."}</p></div>`; };
 const qCard = z => `<div class="qcard">${qRow(z)}${z.mode === "test" ? lbHTML(z, QX.top[z.id] || [], QX.me[z.id]) : z.mode === "practice" && user ? bestLine(z) : ""}</div>`;
 async function quizHome(keep) {
   if (!keep) {
@@ -32,7 +32,8 @@ async function quizHome(keep) {
     (rk.data || []).forEach(r => QX.me[r.quiz_id] = r); (pr.data || []).forEach(r => QX.pr[r.quiz_id] = r);
   }
   const live = QL.filter(z => z.mode === "live"), rest = QL.filter(z => z.mode !== "live"), daily = rest.filter(z => z.period === "daily").slice(0, 2);
-  const cats = ["All", ...uniqCats(rest.map(z => z.category))];
+  const pf = z => qf.p === "all" || (qf.p === "free") === (z.price <= 0 && !z.course_id), cats = ["All", ...uniqCats(rest.filter(pf).map(z => z.category))];
+  if (qf.c !== "All" && !cats.some(c => k1(c) === k1(qf.c))) qf.c = "All";
   const list = rest.filter(z => (qf.c === "All" || k1(z.category) === k1(qf.c)) && (qf.p === "all" || (qf.p === "free") === (z.price <= 0 && !z.course_id)));
   app.innerHTML = `<h2 class="ph">Quiz</h2>${daily.length ? `<h2 class="ph">Daily quiz</h2>${daily.map(qCard).join("")}` : ""}
   ${live.length ? `<h2 class="ph">Live quizzes</h2><div class="list">${live.map(qRow).join("")}</div>` : ""}${adBox()}
@@ -58,11 +59,11 @@ async function play(id) {
     : locked(z) ? `<button class="pri" onclick="${user ? `buyQuiz('${id}')` : `needLogin('#q/${id}')`}">Buy for \u20B9${z.price}</button>`
     : chk ? `<p class="mute">${m ? "Your score: <b>" + f2(m.score) + "/" + f2(m.total) + "</b>. " : ""}${esc(chk)}</p>${/pass/i.test(chk) ? `<button class="pri" onclick="passPopup('${z.course_id || ""}')">Get a pass to re-attempt</button>` : ""}`
     : `<button class="pri" onclick="startQ()">${lv ? "Open live room" : (m || (pr && st && st.used)) ? "Re-attempt" : pr ? "Start practice" : "Start quiz"}</button>`;
-  const sec = pr ? `<h2 class="ph">Your best score</h2><div class="lb"><p class="mute">${p ? `<b>${p.best}/${p.total}</b> (${p.tries} ${p.tries === 1 ? "try" : "tries"})` : user ? "You have not tried this practice yet." : "Login to save your best score."}</p></div>` : `<h2 class="ph">Leaderboard</h2>${lv ? board(bd.data) : lbHTML(z, bd.data, me)}`;
+  const sec = pr ? `<h2 class="ph">Your best score</h2><div class="lb"><p class="mute">${p ? `<b>${f2(p.best)}/${f2(p.total)}</b> (${p.tries} ${p.tries === 1 ? "try" : "tries"})` : user ? "You have not tried this practice yet." : "Login to save your best score."}</p></div>` : `<h2 class="ph">Leaderboard</h2>${lv ? board(bd.data) : lbHTML(z, bd.data, me)}`;
   app.innerHTML = `<div class="qh"><span>${badge(z)} ${pb(z)}</span><span class="mute">${esc(z.category)}${z.pyq ? " - PYQ" : ""}</span></div><h1 class="t">${esc(z.title)}</h1>${z.description ? `<p class="desc">${esc(z.description)}</p>` : ""}
   <ul class="feat"><li>${z.qcount} questions${z.mode === "test" ? ", " + z.minutes + " minutes" : lv ? ", " + z.q_secs + " seconds each" : ", instant answer after each question"}</li>
   <li>${f2(z.marks)} mark per correct answer${+z.neg ? ", minus " + f2(z.neg) + " per wrong answer" : ", no negative marking"}</li>${lv ? `<li>${liveSt(z)}</li>` : ""}${true ? `<li>${z.reattempt === "none" ? "Re-attempt not allowed" : "Re-attempt: " + (z.reattempt === "pass" ? "pass holders only" : "everyone") + ", up to " + z.max_reattempts + (st && st.used ? " (" + Math.max(0, st.max - Math.max(0, st.used - 1)) + " left)" : "")}</li>` : ""}${z.expires_at ? `<li>Available until ${new Date(z.expires_at).toLocaleString()}</li>` : ""}<li>${z.price > 0 ? "\u20B9" + z.price : z.course_id ? "Part of a course" : "Free"}</li></ul>
-  <div class="acc">${act}</div>${sec}${adBox()}${isAdmin() ? `<div class="acc"><button class="out" onclick="qDel('${id}')">Delete this quiz</button></div>` : ""}`;
+  <div class="acc">${act}${m && z.mode === "test" ? `<button class="out" onclick="viewLast('${id}')">View your last attempt</button>` : ""}</div>${sec}${adBox()}${isAdmin() ? `<div class="acc"><button class="out" onclick="qDel('${id}')">Delete this quiz</button></div>` : ""}`;
 }
 /* a test counts as used the moment it starts (so leaving in the middle wastes the attempt) */
 async function beginQ(z, qs) {
@@ -71,7 +72,7 @@ async function beginQ(z, qs) {
     const { error } = await sb.rpc(z.mode === "test" ? "start_attempt" : "start_practice", { p_quiz: z.id });
     if (error) return /pass/i.test(error.message) ? passPopup(z.course_id || "") : toast(error.message);
   }
-  Q = { z, qs, i: 0, ans: {}, res: {}, seen: new Set(), flag: new Set(), t0: Date.now(), end: Date.now() + z.minutes * 60000, done: 0, sc: 0 };
+  Q = { z, qs, i: 0, ans: {}, res: {}, seen: new Set(), flag: new Set(), t0: Date.now(), end: Date.now() + z.minutes * 60000, done: 0, sc: 0, wr: 0 };
   if (z.mode === "test") Q.tm = setInterval(tick, 1000);
   drawQ();
 }
@@ -90,28 +91,31 @@ const hotBar = i => {
   return `<a class="citem hot" href="#q/${i.id}"><span class="hl ${live ? "lv" : ""}">${live ? "LIVE" : z.period.toUpperCase()}</span><span class="cmeta"><b>${esc(i.t)}</b><small class="mute">${esc(sub)}</small></span><span class="go">${CI.open ? "Open" : "Locked"}</span></a>`;
 };
 function drawCI() {
-  const items = CI.items, it = items.filter(i => CF.t === "all" || (CF.t === "pdf" ? i.k === "p" : i.k === "q"));
+  const items = CI.items, it = items.filter(i => CF.t === "all" || (CF.t === "pyq" ? i.pyq : CF.t === "pdf" ? i.k === "p" : i.k === "q"));
   const secs = uniqCats(it.map(i => i.s || "General"));
   if (CF.s !== "All" && !secs.some(s => k1(s) === k1(CF.s))) CF.s = "All";
   const l = it.filter(i => CF.s === "All" || k1(i.s || "General") === k1(CF.s)), groups = new Map();
   l.forEach(i => { const key = k1(i.s || "General"); if (!groups.has(key)) groups.set(key, { name: i.s || "General", l: [] }); groups.get(key).l.push(i); });
   const cnt = s => it.filter(i => k1(i.s || "General") === k1(s)).length;
-  $("#ci").innerHTML = chipRow([["all", `All (${items.length})`], ["pdf", "PDFs"], ["quiz", "Quizzes"]], CF.t, "setCT")
+  $("#ci").innerHTML = chipRow([["all", `All (${items.length})`], ["pdf", "PDFs"], ["quiz", "Quizzes"], ["pyq", "PYQ"]], CF.t, "setCT")
     + chipRow([["All", "All"], ...secs.map(s => [s, `${s} (${cnt(s)})`])], CF.s, "setCS")
     + ([...groups.values()].map(g => { const hot = g.l.filter(hotOf), rest = g.l.filter(i => !hotOf(i)); return `<h3 class="sech">${esc(g.name)}</h3>${hot.length ? `<div class="hots">${hot.map(hotBar).join("")}</div>` : ""}<div class="citems">${rest.map(rowItem).join("")}</div>`; }).join("") || '<p class="mute">Nothing here yet.</p>');
 }
 async function coursePage(id) {
   const c = COURSES.find(x => x.id === id); if (!c) return app.innerHTML = '<p class="mute">Course not found.</p>';
   app.innerHTML = '<p class="mute">Loading...</p>';
-  const [zr, tb] = await Promise.all([sb.from("quizzes").select("*").eq("course_id", id).eq("active", true), sb.from("course_board").select("*").eq("course_id", id).order("points", { ascending: false }).limit(3)]);
+  const zr = await sb.from("quizzes").select("*").eq("course_id", id).eq("active", true);
+  const feat = (zr.data || []).filter(z => z.featured && z.mode === "test" && alive(z));
+  const [t3, rk] = await Promise.all([feat.length ? sb.from("quiz_top3").select("*").in("quiz_id", feat.map(z => z.id)).order("rk") : { data: [] }, user && feat.length ? sb.rpc("my_ranks") : { data: [] }]);
+  const top = rowsOf(t3.data, "quiz_id"), me = {}; (rk.data || []).forEach(r => me[r.quiz_id] = r);
   const m = memOf(id), open = m || isAdmin() || c.price === 0;
-  const items = [...PS.filter(p => p.course_id === id && p.active).map(p => ({ k: "p", t: p.name, s: p.section, id: p.id })), ...(zr.data || []).filter(alive).map(z => ({ k: "q", t: z.title, s: z.section, id: z.id, z }))];
+  const items = [...PS.filter(p => p.course_id === id && p.active).map(p => ({ k: "p", t: p.name, s: p.section, id: p.id, pyq: p.pyq })), ...(zr.data || []).filter(alive).map(z => ({ k: "q", t: z.title, s: z.section, id: z.id, z, pyq: z.pyq }))];
   CI = { items, open }; CF = { t: "all", s: "All" };
   app.innerHTML = `${c.cover_url ? `<img class="cimg" src="${esc(c.cover_url)}" alt="">` : ""}<div class="hero"><h1>${esc(c.title)}</h1><p>${c.days ? c.days + " days access" : "Lifetime access"}</p></div>
   <div class="pl big">${cprice(c)}</div>${m ? `<p class="own">Active - ${till(m)} - ${daysLeft(m)}</p>` : ""}${c.description ? `<p class="desc">${esc(c.description)}</p>` : ""}
   <ul class="feat">${(c.perks || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
   <div class="qn">${c.price === 0 ? '<p class="mute">Free course: open to everyone. No ads-free or re-attempt benefits (those come with a paid course).</p>' : m ? `<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Extend for ${rs(c.price)}</button>` : `${cartBtn("c", id)}<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Buy now</button>`}</div>
-  <h2 class="ph">Course toppers</h2>${board(tb.data)}
+  ${feat.map(z => `<h2 class="ph">${z.period !== "normal" ? z.period.charAt(0).toUpperCase() + z.period.slice(1) + " quiz" : "Test"}: ${esc(z.title)}</h2>${lbHTML(z, top[z.id] || [], me[z.id])}`).join("")}
   <h2 class="ph">Inside this course</h2><div id="ci"></div>${adBox()}`;
   drawCI();
 }
