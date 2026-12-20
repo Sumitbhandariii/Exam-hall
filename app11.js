@@ -42,6 +42,7 @@ async function quizEditForm() {
   <div class="two"><label class="ck"><input type="checkbox" name="negon" ${+z.neg ? "checked" : ""} onchange="$('#qeng').hidden=!this.checked"> Negative marking</label><label id="qeng" ${+z.neg ? "" : "hidden"}>Cut per wrong<input name="neg" type="number" min="0" step="0.01" value="${+z.neg || 0.25}"></label></div>
   <div class="two"><label>Re-attempt<select name="reat"><option value="pass" ${sel(z.reattempt, "pass")}>Pass holders only</option><option value="all" ${sel(z.reattempt, "all")}>Everyone</option><option value="none" ${sel(z.reattempt, "none")}>Not allowed</option></select></label><label>Max re-attempts<input name="maxr" type="number" min="0" value="${z.max_reattempts ?? 3}"></label></div>
   <label class="ck"><input type="checkbox" name="pyq" ${z.pyq ? "checked" : ""}> PYQ</label>
+  <label class="ck"><input type="checkbox" name="feat" ${z.featured ? "checked" : ""}> Show its toppers at the top of the course page (only inside a course)</label>
   <label>Questions (one per line: Question | A | B | C | D | correct letter | explanation)<textarea name="qs" rows="10">${esc(lines)}</textarea></label>
   <label class="ck"><input type="checkbox" name="reset"> Reset all attempts and scores of this quiz</label>
   <button class="pri">Save changes</button><button type="button" class="lnk" onclick="qEditId=null;admin()">Cancel</button></form></details>`);
@@ -53,7 +54,7 @@ async function saveQuizEdit(ev) {
   try {
     const mode = E.mode.value, per = E.period.value, rows = parseQs(E.qs.value);
     if (mode === "live" && !E.start.value) throw new Error("Choose the live start time");
-    const row = { title: E.t.value.trim(), category: E.c.value.trim() || "General", description: E.d.value.trim() || null, mode, period: per, pyq: E.pyq.checked, minutes: +E.min.value || 10, marks: +E.marks.value || 1, neg: E.negon.checked ? +E.neg.value || 0 : 0, course_id: E.course.value || null, section: E.section.value.trim() || null, reattempt: E.reat.value, max_reattempts: +E.maxr.value || 0, q_secs: +E.qsecs.value || 20, starts_at: mode === "live" ? new Date(E.start.value).toISOString() : null, qcount: rows.length };
+    const row = { title: E.t.value.trim(), category: E.c.value.trim() || "General", description: E.d.value.trim() || null, mode, period: per, pyq: E.pyq.checked, featured: !!E.course.value && E.feat.checked, minutes: +E.min.value || 10, marks: +E.marks.value || 1, neg: E.negon.checked ? +E.neg.value || 0 : 0, course_id: E.course.value || null, section: E.section.value.trim() || null, reattempt: E.reat.value, max_reattempts: +E.maxr.value || 0, q_secs: +E.qsecs.value || 20, starts_at: mode === "live" ? new Date(E.start.value).toISOString() : null, qcount: rows.length };
     if (per !== old.period) row.expires_at = PER[per] ? new Date(Date.now() + PER[per] * 864e5).toISOString() : null;
     let r = await sb.from("quizzes").update(row).eq("id", old.id); if (r.error) throw r.error;
     if (rows.length === cur.length) {            // same number of questions: change only what is different (keeps live answers)
@@ -81,3 +82,29 @@ finish = async function () {
   const left = Math.max(0, st.max - Math.max(0, st.used - 1));
   $(".acc")?.insertAdjacentHTML("beforeend", `<p class="mute">Attempt ${st.used} done. ${st.policy === "none" ? "Re-attempt is not allowed." : left ? left + " re-attempt" + (left > 1 ? "s" : "") + " left." : "No re-attempts left."}</p>`);
 };
+
+/* ---- view the answers of your last test attempt ---- */
+async function viewLast(id) {
+  app.innerHTML = '<p class="mute">Loading...</p>';
+  const { data, error } = await sb.rpc("attempt_review", { p_quiz: id });
+  if (error) return toast(error.message);
+  if (!data) return app.innerHTML = `<div class="acc"><p class="mute">The answers of your last attempt were not saved (it was given before this feature). Your next attempt will be saved.</p><button class="out" onclick="play('${id}')">Back</button></div>`;
+  const right = data.filter(x => x.mine === x.correct).length, wrong = data.filter(x => x.mine != null && x.mine !== x.correct).length;
+  app.innerHTML = `<div class="acc"><h2>Your last attempt</h2><p class="mute">Right ${right} - Wrong ${wrong} - Skipped ${data.length - right - wrong}</p></div>${reviewHTML(data, true)}<div class="qn"><button class="out" onclick="play('${id}')">Back to quiz</button></div>`;
+}
+/* ---- admin: categories (empty ones simply do not exist), rename fixes a spelling everywhere ---- */
+let CATV = {};
+async function catAdmin() {
+  const { data: zq } = await sb.from("quizzes").select("category"), m = new Map();
+  CATV = {};
+  const add = (c, k) => { const key = k1(c); if (!key) return; if (!m.has(key)) m.set(key, { name: String(c).trim(), p: 0, q: 0 }); m.get(key)[k]++; (CATV[key] = CATV[key] || new Set()).add(c); };
+  PS.forEach(p => add(p.category, "p")); (zq || []).forEach(z => add(z.category, "q"));
+  app.insertAdjacentHTML("beforeend", `<h2 class="ph">Categories</h2><div class="list">${[...m.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, v]) => `<div class="item"><div><b>${esc(v.name)}</b><p class="mute">${v.p} PDFs - ${v.q} quizzes</p></div><div class="acts"><button data-k="${esc(k)}" onclick="catRename(this.dataset.k)">Rename</button></div></div>`).join("") || '<div class="item mute">No categories yet.</div>'}</div>`);
+}
+async function catRename(key) {
+  const old = [...(CATV[key] || [])][0] || key, n = prompt('New name for the category "' + old + '"', old);
+  if (!n || !n.trim() || n.trim() === old) return;
+  const list = [...CATV[key]], a = await sb.from("products").update({ category: n.trim() }).in("category", list), b = await sb.from("quizzes").update({ category: n.trim() }).in("category", list);
+  if (a.error || b.error) return toast((a.error || b.error).message);
+  toast("Category renamed"); await loadProducts(); admin();
+}
