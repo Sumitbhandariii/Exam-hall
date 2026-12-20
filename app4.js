@@ -53,7 +53,8 @@ async function library(keep) {
   if (!user) return needLogin("#library");
   if (!keep) { lf = { t: "all", c: "All" }; app.innerHTML = '<h2 class="ph">My Library</h2><p class="mute">Loading...</p>'; LZ = await ownedQuizzes(); }
   const items = [...PS.filter(p => OWN.has(p.id)).map(p => ({ k: "pdf", p, cat: p.category, ty: "PDF" })), ...LZ.map(z => ({ k: "quiz", z, cat: z.category, ty: z.mode === "test" ? "TEST" : z.mode === "live" ? "LIVE" : "QUIZ" }))];
-  const types = ["all", ...new Set(items.map(i => i.ty))], cats = ["All", ...uniqCats(items.map(i => i.cat))];
+  const types = ["all", ...new Set(items.map(i => i.ty))], cats = ["All", ...uniqCats(items.filter(i => lf.t === "all" || i.ty === lf.t).map(i => i.cat))];
+  if (lf.c !== "All" && !cats.some(c => k1(c) === k1(lf.c))) lf.c = "All";
   const l = items.filter(i => (lf.t === "all" || i.ty === lf.t) && (lf.c === "All" || k1(i.cat) === k1(lf.c)));
   app.innerHTML = `<h2 class="ph">My Library</h2>${items.length ? chipRow(types.map(t => [t, t === "all" ? "All" : t]), lf.t, "setLT") + chipRow(cats.map(c => [c, c]), lf.c, "setLC") : ""}
   ${l.length ? `<div class="list">${l.map(i => i.k === "pdf" ? `<div class="item"><a class="mini" href="#p/${i.p.id}">${img(i.p)}<div><i class="bd">PDF</i> <b>${esc(i.p.name)}</b><p class="mute">${esc(i.cat)}</p></div></a><div class="acts"><button onclick="location.hash='#read/${i.p.id}'">Read</button><button onclick="dl('${i.p.id}')">Download</button></div></div>`
@@ -90,6 +91,7 @@ async function quizAdmin() {
   <label class="ck"><input type="checkbox" name="negon" onchange="$('#ngf').hidden=!this.checked"> Negative marking</label></div>
   <label id="ngf" hidden>Marks cut per wrong answer (0.25 = 4 wrong cut 1 mark)<input name="neg" type="number" min="0" step="0.01" value="0.25"></label>
   <label class="ck"><input type="checkbox" name="pyq"> PYQ (previous year questions)</label>
+  <label class="ck"><input type="checkbox" name="feat"> Show its toppers at the top of the course page (only for quizzes inside a course)</label>
   <label>Questions file (.json)<input name="jf" type="file" accept=".json,.txt,application/json"></label>
   <label>Or paste questions<textarea name="qs" rows="5" placeholder="Question | A | B | C | D | B | optional explanation"></textarea></label>
   <details><summary>File format</summary><pre>[{"q":"15% of 200?","o":["20","25","30","35"],"a":"C","e":"optional explanation"}]</pre><p>Or one line per question: Question | A | B | C | D | correct letter | explanation</p></details>
@@ -104,7 +106,7 @@ async function saveQuiz(e) {
     if (mode === "live" && !E.start.value) throw new Error("Choose the live start time");
     b.disabled = true;
     const base = mode === "live" ? new Date(E.start.value) : new Date();
-    const { data: z, error } = await sb.from("quizzes").insert({ title: E.t.value, description: E.d.value.trim() || null, category: E.c.value || "General", mode, period: per, pyq: E.pyq.checked, expires_at: PER[per] ? new Date(+base + PER[per] * 864e5).toISOString() : null, minutes: +E.min.value || 10, marks: +E.marks.value || 1, neg: E.negon.checked ? +E.neg.value || 0 : 0, price: 0, course_id: E.course.value || null, section: E.section.value.trim() || null, reattempt: E.reat.value, max_reattempts: +E.maxr.value || 0, starts_at: mode === "live" ? base.toISOString() : null, q_secs: +E.qsecs.value || 20, qcount: rows.length }).select().single();
+    const { data: z, error } = await sb.from("quizzes").insert({ title: E.t.value, description: E.d.value.trim() || null, featured: !!E.course.value && E.feat.checked, category: E.c.value || "General", mode, period: per, pyq: E.pyq.checked, expires_at: PER[per] ? new Date(+base + PER[per] * 864e5).toISOString() : null, minutes: +E.min.value || 10, marks: +E.marks.value || 1, neg: E.negon.checked ? +E.neg.value || 0 : 0, price: 0, course_id: E.course.value || null, section: E.section.value.trim() || null, reattempt: E.reat.value, max_reattempts: +E.maxr.value || 0, starts_at: mode === "live" ? base.toISOString() : null, q_secs: +E.qsecs.value || 20, qcount: rows.length }).select().single();
     if (error) throw error; zid = z.id;
     const { data: qs, error: e2 } = await sb.from("questions").insert(rows.map((r, i) => ({ quiz_id: z.id, q: r.q, options: r.o, pos: i, explanation: r.e }))).select();
     if (e2) throw e2;
@@ -118,4 +120,4 @@ async function qDel(id) {
   const { error } = await sb.from("quizzes").delete().eq("id", id);
   if (error) return toast(error.message);
   toast("Quiz deleted"); location.hash === "#admin" ? admin() : location.hash = "#quiz";
-  }
+}
