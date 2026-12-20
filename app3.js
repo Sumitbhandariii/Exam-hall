@@ -6,10 +6,10 @@ function drawQ() {
   const done = Object.keys(Q.ans).length;
   const strip = qs.map((x, k) => `<button class="nb ${Q.ans[x.id] != null ? "a" : Q.seen.has(k) ? "v" : ""} ${Q.flag.has(k) ? "f" : ""} ${k === i ? "c" : ""}" onclick="Q.i=${k};drawQ()">${k + 1}</button>`).join("");
   const opts = q.options.map((o, k) => `<button class="opt ${pr ? (r ? (k === r.c ? "ok" : k === r.p ? "no" : "") : "") : Q.ans[q.id] === k ? "sel" : ""}" ${pr && r ? "disabled" : ""} onclick="pick(${k})">${L[k]}. ${esc(o)}</button>`).join("");
-  app.innerHTML = `<div class="qh"><b>Q ${i + 1}/${n}</b>${pr ? `<span class="mute">${Q.sc} correct</span>` : `<span id="tm" class="tm"></span>`}</div>
+  app.innerHTML = `<div class="qh"><b>Q ${i + 1}/${n}</b>${pr ? `<span class="mute">${f2(Q.sc * Q.z.marks - Q.wr * Q.z.neg)} marks</span>` : `<span id="tm" class="tm"></span>`}</div>
   ${pr ? `<div class="pbar"><i style="width:${i / n * 100}%"></i></div>` : `<div class="sum"><span>\u2713 ${done} answered</span><span>${n - Q.seen.size} not seen</span><span>\u2691 ${Q.flag.size} marked</span><span>${n - done} left</span></div><div class="strip">${strip}</div>`}
   <h2 class="qq">${esc(q.q)}</h2>${opts}${pr && r?.e ? `<p class="exp">${esc(r.e)}</p>` : ""}
-  <div class="qn">${i ? `<button class="out" onclick="Q.i--;drawQ()">Back</button>` : "<span></span>"}${pr ? "" : `<button class="out" onclick="flagQ()">${Q.flag.has(i) ? "Unmark" : "\u2691 Mark for review"}</button>`}<button class="pri" ${pr && !r ? "disabled" : ""} onclick="nextQ()">${i === n - 1 ? "Submit" : "Next"}</button></div>
+  <div class="qn">${i ? `<button class="out" onclick="Q.i--;drawQ()">Back</button>` : "<span></span>"}${pr ? "" : `<button class="out" onclick="flagQ()">${Q.flag.has(i) ? "Unmark" : "\u2691 Mark for review"}</button>`}<button class="pri" onclick="nextQ()">${i === n - 1 ? "Submit" : "Next"}</button></div>
   ${!pr && Q.ans[q.id] != null ? `<button class="lnk" onclick="clearA()">Clear answer</button>` : ""}`;
   tick();
 }
@@ -19,7 +19,7 @@ async function pick(k) {
     if (Q.res[q.id]) return;
     const { data, error } = await sb.rpc("check_answer", { p_question: q.id, p_choice: k });
     if (error) return toast(error.message);
-    Q.res[q.id] = { c: data.correct, e: data.explanation, p: k }; if (k === data.correct) Q.sc++;
+    Q.res[q.id] = { c: data.correct, e: data.explanation, p: k }; if (k === data.correct) Q.sc++; else Q.wr++;
     return drawQ();
   }
   Q.ans[q.id] = k; drawQ();
@@ -41,8 +41,8 @@ function tick() {
 async function finish() {
   if (!Q || Q.done) return; Q.done = 1; clearInterval(Q.tm); document.querySelectorAll(".mdl").forEach(m => m.remove());
   const z = Q.z, n = Q.qs.length, secs = Math.round((Date.now() - Q.t0) / 1000), big = 'style="width:auto;min-width:72px;padding:0 18px;border-radius:36px;font-size:22px"';
-  if (z.mode === "practice") await sb.rpc("save_practice", { p_quiz: z.id, p_score: Q.sc, p_total: n });
-  if (z.mode === "practice") return app.innerHTML = `<div class="acc"><div class="av" ${big}>${Q.sc}/${n}</div><h2>Practice complete</h2><p class="mute">${Math.round(Q.sc / n * 100)}% correct</p></div><div class="qn"><a class="out btn" href="#quiz">All quizzes</a><button class="pri" onclick="play('${z.id}')">Practice again</button></div>`;
+  if (z.mode === "practice") await sb.rpc("save_practice", { p_quiz: z.id, p_score: Q.sc * z.marks - Q.wr * z.neg, p_total: n * z.marks });
+  if (z.mode === "practice") return app.innerHTML = `<div class="acc"><div class="av" ${big}>${f2(Q.sc * z.marks - Q.wr * z.neg)}/${f2(n * z.marks)}</div><h2>Practice complete</h2><p class="mute">Correct ${Q.sc} - Wrong ${Q.wr} - Skipped ${n - Q.sc - Q.wr}${+z.neg ? " - negative marking " + f2(z.neg) + " per wrong" : ""}</p></div><div class="qn"><a class="out btn" href="#quiz">All quizzes</a><button class="pri" onclick="play('${z.id}')">Practice again</button></div>`;
   app.innerHTML = '<p class="mute">Checking answers...</p>';
   const { data, error } = await sb.rpc("submit_attempt", { p_quiz: z.id, p_answers: Q.ans, p_secs: secs });
   if (error) { if (/pass/i.test(error.message)) { passPopup(z.course_id || ""); return play(z.id); } toast(error.message); return location.hash = "#quiz"; }
