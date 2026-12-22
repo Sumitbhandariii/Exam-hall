@@ -11,7 +11,7 @@ const CFG = {
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = m => { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._x); t._x = setTimeout(() => t.style.display = "none", 3500); };
-$("#logo").innerHTML = '<span class="r">Exam\'s</span> Target';
+$("#logo").innerHTML = '<img class="lm" src="logo-mark.png" alt=""><span><span class="r">Exam\'s</span> Target</span>';
 const sb = supabase.createClient(CFG.URL, CFG.KEY);
 let user = null, PS = [], OWN = new Set(), cat = "All", q = "", editId = null, lm = "in", first = true;
 const isAdmin = () => user && user.email === CFG.ADMIN;
@@ -57,7 +57,7 @@ async function emailAuth(e) {
 function loginPage() {
   if (user) return location.hash = "#home";
   const up = lm === "up";
-  app.innerHTML = `<div class="auth"><div class="acard"><div class="alogo">${esc(CFG.STORE)}</div>
+  app.innerHTML = `<div class="auth"><div class="acard"><div class="alogo"><img class="lm" src="logo-mark.png" alt="">${esc(CFG.STORE)}</div>
   <h1>${up ? "Create your account" : "Welcome back"}</h1><p class="mute">Login to buy and download your notes.</p>
   <button class="g" onclick="google()"><span class="gl">G</span> Continue with Google</button>
   <div class="or">or use email</div>
@@ -182,5 +182,4 @@ async function del(id) {
   if (!confirm("Delete this product?")) return;
   const { error } = await sb.from("products").delete().eq("id", id);
   if (error) toast("Can't delete a product that has orders. Hide it instead."); else { await loadProducts(); admin(); }
-    }
-    
+}
