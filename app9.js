@@ -3,6 +3,7 @@ const k1 = s => String(s || "").trim().toLowerCase();
 const uniqCats = a => { const m = new Map(); a.forEach(c => { if (!m.has(k1(c))) m.set(k1(c), c); }); return [...m.values()]; };
 const rowsOf = (data, key) => { const o = {}; (data || []).forEach(r => (o[r[key]] = o[r[key]] || []).push(r)); return o; };
 
+const dur = s => { s = Math.max(0, Math.round(+s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + "h " + m + "m" : m ? m + "m " + (s % 60) + "s" : s + "s"; };
 /* ---- leaderboard of ONE quiz: top 3, my rank, view all ---- */
 const lbHTML = (z, rows, me) => {
   const n = rows[0]?.n || 0;
@@ -36,6 +37,7 @@ async function quizHome(keep) {
   if (qf.c !== "All" && !cats.some(c => k1(c) === k1(qf.c))) qf.c = "All";
   const list = rest.filter(z => (qf.c === "All" || k1(z.category) === k1(qf.c)) && (qf.p === "all" || (qf.p === "free") === (z.price <= 0 && !z.course_id)));
   app.innerHTML = `<h2 class="ph">Quiz</h2>${daily.length ? `<h2 class="ph">Daily quiz</h2>${daily.map(qCard).join("")}` : ""}
+  ${rest.filter(z => (z.period === "weekly" || z.period === "monthly") && !z.course_id).length ? `<h2 class="ph">Weekly and monthly quizzes</h2><div class="hots">${rest.filter(z => (z.period === "weekly" || z.period === "monthly") && !z.course_id).map(z => hotRow(z, !locked(z))).join("")}</div>` : ""}
   ${live.length ? `<h2 class="ph">Live quizzes</h2><div class="list">${live.map(qRow).join("")}</div>` : ""}${adBox()}
   <h2 class="ph">All quizzes</h2>${chipRow([["all", "All"], ["free", "Free"], ["paid", "Paid"]], qf.p, "setQP")}${chipRow(cats.map(c => [c, c]), qf.c, "setQC")}
   ${list.map(qCard).join("") || '<div class="list"><div class="item mute">No quizzes here.</div></div>'}`;
@@ -115,7 +117,7 @@ async function coursePage(id) {
   <div class="pl big">${cprice(c)}</div>${m ? `<p class="own">Active - ${till(m)} - ${daysLeft(m)}</p>` : ""}${c.description ? `<p class="desc">${esc(c.description)}</p>` : ""}
   <ul class="feat">${(c.perks || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
   <div class="qn">${c.price === 0 ? '<p class="mute">Free course: open to everyone. No ads-free or re-attempt benefits (those come with a paid course).</p>' : m ? `<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Extend for ${rs(c.price)}</button>` : `${cartBtn("c", id)}<button class="pri" onclick="payItems([{k:'c',id:'${id}'}])">Buy now</button>`}</div>
-  ${feat.map(z => `<h2 class="ph">${z.period !== "normal" ? z.period.charAt(0).toUpperCase() + z.period.slice(1) + " quiz" : "Test"}: ${esc(z.title)}</h2>${lbHTML(z, top[z.id] || [], me[z.id])}`).join("")}
+  ${feat.map(z => `<h2 class="ph">${z.period !== "normal" ? z.period.charAt(0).toUpperCase() + z.period.slice(1) + " quiz" : "Test"}: ${esc(z.title)}</h2>${lbHTML(z, top[z.id] || [], me[z.id])}<div class="qn"><button class="pri" onclick="quickStart('${z.id}')">Take this test</button></div>`).join("")}
   <h2 class="ph">Inside this course</h2><div id="ci"></div>${adBox()}`;
   drawCI();
 }
