@@ -47,7 +47,7 @@ async function finish() {
   const { data, error } = await sb.rpc("submit_attempt", { p_quiz: z.id, p_answers: Q.ans, p_secs: secs });
   if (error) { if (/pass/i.test(error.message)) { passPopup(z.course_id || ""); return play(z.id); } toast(error.message); return location.hash = "#quiz"; }
   const { data: b } = await sb.from("quiz_board").select("*").eq("quiz_id", z.id).order("score", { ascending: false }).order("secs").limit(10);
-  app.innerHTML = `<div class="acc"><div class="av" ${big}>${f2(data.score)}/${f2(data.total)}</div><h2>Quiz complete</h2><p class="mute">Correct ${data.correct} - Wrong ${data.wrong} - Skipped ${data.skipped} - ${secs}s${+z.neg ? " - negative marking " + f2(z.neg) + " per wrong" : ""}</p></div>
+  app.innerHTML = `<div class="acc"><div class="av" ${big}>${f2(data.score)}/${f2(data.total)}</div><h2>Quiz complete</h2><p class="mute">Correct ${data.correct} - Wrong ${data.wrong} - Skipped ${data.skipped} - ${dur(secs)}${+z.neg ? " - negative marking " + f2(z.neg) + " per wrong" : ""}</p></div>
   <h2 class="ph">Top 10: ${esc(z.title)}</h2>${board(b)}<div class="qn"><a class="out btn" href="#quiz">All quizzes</a><button class="pri" onclick="play('${z.id}')">Try again</button></div>`;
 }
 
