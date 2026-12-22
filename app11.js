@@ -108,3 +108,35 @@ async function catRename(key) {
   if (a.error || b.error) return toast((a.error || b.error).message);
   toast("Category renamed"); await loadProducts(); admin();
 }
+
+/* ---- start a quiz straight from a bar or a leaderboard (no extra tap on the quiz page) ---- */
+let AUTO = null;
+const quickStart = id => { AUTO = id; if (location.hash === "#q/" + id) play(id); else location.hash = "#q/" + id; };
+const hotRow = (z, open) => {
+  const live = z.mode === "live", sub = live ? liveSt(z) : z.expires_at ? "Ends " + new Date(z.expires_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+  return `<div class="citem hot hotrow"><span class="hl ${live ? "lv" : ""}">${live ? "LIVE" : z.period.toUpperCase()}</span><a class="cmeta" href="#q/${z.id}"><b>${esc(z.title)}</b><small class="mute">${esc(sub)}</small></a><button class="pri sm" onclick="quickStart('${z.id}')">${open ? "Start" : "View"}</button></div>`;
+};
+const _play11 = play;
+play = async function (id) {
+  await _play11(id);
+  if (AUTO !== id) return; AUTO = null;
+  const btn = document.querySelector(".acc .pri");
+  if (btn && /^(Start|Re-attempt|Open live room)/.test(btn.textContent) && !document.querySelector(".acc p.mute")) startQ();
+};
+
+/* ---- keep the scroll position when something is tapped and the list is redrawn ---- */
+document.addEventListener("click", e => {
+  if (!e.target.closest?.(".chip")) return;
+  const y = scrollY, rows = [...document.querySelectorAll(".chips, .hs")].map(r => r.scrollLeft);
+  [0, 80].forEach(t => setTimeout(() => { document.querySelectorAll(".chips, .hs").forEach((r, i) => { if (rows[i] != null) r.scrollLeft = rows[i]; }); scrollTo(0, y); }, t));
+}, true);
+/* quiz screen: the number strip keeps where you scrolled; moving to another question centres it; picking an answer stays on the same spot */
+const _dq11 = drawQ; let lastQi = -1;
+drawQ = function () {
+  const old = document.querySelector(".strip"), sl = old ? old.scrollLeft : 0, y = scrollY, same = Q && Q.i === lastQi;
+  _dq11();
+  const st = document.querySelector(".strip"); lastQi = Q ? Q.i : -1;
+  if (!st) return;
+  if (same) { st.scrollLeft = sl; scrollTo(0, y); }
+  else { const nb = st.querySelector(".nb.c"); if (nb) st.scrollLeft = nb.offsetLeft - st.clientWidth / 2 + nb.clientWidth / 2; }
+};
