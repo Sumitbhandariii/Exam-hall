@@ -30,7 +30,7 @@ loginPage = function () {
   <label>Password<input name="password" type="password" minlength="6" required autocomplete="${up ? "new-password" : "current-password"}"></label>
   ${up ? "" : `<button type="button" class="lnk r" onclick="lmGo('forgot')">Forgot password?</button>`}<button class="pri">${up ? "Sign up" : "Login"}</button></form>
   <button class="lnk" onclick="lmGo('code')">Login with email code</button>`;
-  app.innerHTML = `<div class="auth"><div class="acard"><div class="alogo">${esc(CFG.STORE)}</div><h1>${T}</h1>${b}
+  app.innerHTML = `<div class="auth"><div class="acard"><div class="alogo"><img class="lm" src="logo-mark.png" alt="">${esc(CFG.STORE)}</div><h1>${T}</h1>${b}
   <p class="sw">${lm === "in" ? `New here? <button class="lnk" onclick="lmGo('up')">Create account</button>` : `<button class="lnk" onclick="lmGo('in')">Back to login</button>`}</p><a class="sw" href="#home">Continue browsing</a></div></div>`;
 };
 async function codeSend(e) { e.preventDefault(); const em = e.target.elements.email.value.trim(); const { error } = await sb.auth.signInWithOtp({ email: em }); if (error) return toast(error.message); ce = em; toast("Code sent. Check your email."); loginPage(); }
@@ -77,7 +77,7 @@ async function saveName(e) {
 }
 
 /* ---- quiz list ---- */
-const board = b => `<div class="list">${(b || []).map((r, i) => `<div class="item"><span class="bl">${av(r.avatar_url, r.display_name)}${i + 1}. <b>${esc(r.display_name)}</b></span><span>${r.points != null ? f2(r.points) + " pts" : f2(r.score) + (r.total != null ? "/" + f2(r.total) : "") + (r.answered != null ? " - " + r.correct + "/" + r.answered + " correct" : "") + (r.secs != null ? " - " + r.secs + "s" : "")}</span></div>`).join("") || '<div class="item mute">No scores yet.</div>'}</div>`;
+const board = b => `<div class="list">${(b || []).map((r, i) => `<div class="item"><span class="bl">${av(r.avatar_url, r.display_name)}${i + 1}. <b>${esc(r.display_name)}</b></span><span>${r.points != null ? f2(r.points) + " pts" : f2(r.score) + (r.total != null ? "/" + f2(r.total) : "") + (r.answered != null ? " - " + r.correct + "/" + r.answered + " correct" : "") + (r.secs != null ? " - " + dur(r.secs) : "")}</span></div>`).join("") || '<div class="item mute">No scores yet.</div>'}</div>`;
 const badge = z => `<i class="bd ${z.mode}">${z.mode === "live" ? "LIVE" : z.mode === "practice" ? "PRACTICE" : "TEST"}</i>`;
 const locked = z => !isAdmin() && ((z.course_id && !(typeof memOf === "function" && memOf(z.course_id)) && !isFreeC(z.course_id)) || (!z.course_id && z.price > 0 && !OWNQ.has(z.id)));
 const qItem = z => `<div class="item"><div>${badge(z)} <b>${esc(z.title)}</b><p class="mute">${esc(z.category)} - ${z.qcount} questions - ${z.mode === "live" && z.starts_at ? new Date(z.starts_at).toLocaleString() : z.mode === "test" ? z.minutes + " min" : "no timer"}${+z.neg ? " - negative " + f2(z.neg) : ""} - ${z.price > 0 ? "\u20B9" + z.price : "FREE"}</p></div><button class="pri sm" onclick="openQ('${z.id}')">${locked(z) ? "Buy" : z.mode === "live" ? "Join" : "Start"}</button></div>`;
@@ -100,4 +100,4 @@ async function buyQuiz(id) {
       if (v.data?.ok) { await loadOwn(); toast("Payment successful"); play(id); } else toast("Payment could not be verified. Contact support.");
     }
   }).open();
-                                                                                                                                            }
+}
