@@ -85,7 +85,7 @@ async function payItems(items) {
   if (!window.Razorpay) await loadJS(["https://checkout.razorpay.com/v1/checkout.js"]).catch(() => 0);
   if (!window.Razorpay) return toast("Payment window could not load.");
   new Razorpay({
-    key: data.key, amount: data.amount, currency: "INR", name: CFG.STORE, description: data.name, order_id: data.order_id,
+    key: data.key, amount: data.amount, currency: "INR", name: CFG.STORE, image: location.origin + "/icon-192.png", description: data.name, order_id: data.order_id,
     prefill: { email: user.email }, theme: { color: "#111111" },
     handler: async r => {
       const v = await sb.functions.invoke("razorpay", { body: { action: "verify", order_id: r.razorpay_order_id, payment_id: r.razorpay_payment_id, signature: r.razorpay_signature } });
@@ -141,4 +141,3 @@ library = async function (keep) {
   const act = MEM.filter(m => new Date(m.expires_at) > new Date()).map(m => ({ m, c: COURSES.find(x => x.id === m.course_id) })).filter(x => x.c);
   if (act.length) $("h2.ph").insertAdjacentHTML("afterend", `<div class="pcs">${act.map(({ m, c }) => passCard(m, c)).join("")}</div>`);
 };
-                                                                                                               
