@@ -152,3 +152,13 @@ const _vl = viewLast; viewLast = function (id) { topNow(); return _vl(id); };
 const _dq12 = drawQ; let lastQo = null;
 drawQ = function () { const same = Q === lastQo && Q.i === lastQi2; _dq12(); lastQo = Q; lastQi2 = Q ? Q.i : -1; if (!same) topNow(); };
 let lastQi2 = -1;
+
+/* ---- switching tabs fast: a slow page must not draw itself over the page you are on now ---- */
+for (const n of ["quizHome", "freePage", "library", "coursePage", "play", "admin", "readPdf", "viewLast"]) {
+  const f = window[n];
+  window[n] = async function (...a) {
+    const h = location.hash, r = await f.apply(this, a);
+    if (location.hash !== h) route();            // you went somewhere else while this was loading: show that page again
+    return r;
+  };
+}
