@@ -101,7 +101,7 @@ const coff = c => c.mrp > c.price ? Math.round((1 - c.price / c.mrp) * 100) : 0;
 const cprice = c => c.price === 0 ? '<span class="free">FREE</span>' : `<span class="pr">${rs(c.price)}</span>${coff(c) ? `<s>${rs(c.mrp)}</s><span class="off">${coff(c)}% off</span>` : ""}`;
 const ccard = c => `<a class="ccard" href="#course/${c.id}">${c.cover_url ? `<img class="cimg" src="${esc(c.cover_url)}" alt="">` : ""}<i class="cbd">${c.days ? c.days + " days" : "Lifetime"}</i><h3>${esc(c.title)}</h3><p class="mute">${esc((c.perks || []).slice(0, 3).join(" - "))}</p><div class="pl">${cprice(c)}</div>${memOf(c.id) ? '<span class="own">Active</span>' : ""}</a>`;
 function coursesPage() {
-  const l = COURSES.filter(c => c.active);
+  const l = [...COURSES.filter(c => c.active)].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
   app.innerHTML = `<h2 class="ph">Courses</h2><p class="mute">PDFs and quizzes together. While a course is active: no ads and re-attempts.</p>${l.length ? `<div class="grid2">${l.map(ccard).join("")}</div>` : '<p class="mute">No courses yet.</p>'}${adBox()}`;
 }
 function passPopup(cid) {
@@ -114,8 +114,8 @@ function passPopup(cid) {
 const _h6 = home;
 home = function (free) {
   _h6(free); if (free) return;
-  const l = COURSES.filter(c => c.active).slice(0, 6), hero = $(".hero");
-  if (l.length && hero) hero.insertAdjacentHTML("afterend", `<h2 class="ph">Courses</h2><div class="hs">${l.map(ccard).join("")}</div>`);
+  const l = [...COURSES.filter(c => c.active)].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).slice(0, 6), hero = $(".hero");
+  if (l.length && hero) hero.insertAdjacentHTML("afterend", `<h2 class="ph">Courses</h2><div class="hs">${l.map(ccard).join("")}<a class="ccard more" href="#courses"><b>View all courses</b><span>Explore everything &rsaquo;</span></a></div>`);
   app.insertAdjacentHTML("beforeend", foot());
 };
 const _d6 = detail;
