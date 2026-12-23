@@ -4,12 +4,17 @@ const uniqCats = a => { const m = new Map(); a.forEach(c => { if (!m.has(k1(c)))
 const rowsOf = (data, key) => { const o = {}; (data || []).forEach(r => (o[r[key]] = o[r[key]] || []).push(r)); return o; };
 
 const dur = s => { s = Math.max(0, Math.round(+s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + "h " + m + "m" : m ? m + "m " + (s % 60) + "s" : s + "s"; };
+const scoreCell = r => {
+  const d = []; if (r.correct != null) d.push(r.correct + " right", (r.wrong != null ? r.wrong : r.answered != null ? r.answered - r.correct : 0) + " wrong");
+  if (r.secs != null) d.push(dur(r.secs));
+  return `<span class="sc"><b>${r.points != null ? f2(r.points) + " pts" : f2(r.score) + (r.total != null ? "/" + f2(r.total) : "")}</b>${d.length ? `<small>${d.join(" - ")}</small>` : ""}</span>`;
+};
 /* ---- leaderboard of ONE quiz: top 3, my rank, view all ---- */
 const lbHTML = (z, rows, me) => {
   const n = rows[0]?.n || 0;
   if (!rows.length) return `<div class="lb"><p class="mute">No scores yet. Be the first!</p></div>`;
   return `<div class="lb"><div class="lbh"><b>Leaderboard</b><button class="lnk" onclick="lbAll('${z.id}',this)">View all (${n})</button></div>${board(rows)}
-  ${me && me.rank > 3 ? `<div class="list" style="margin-top:8px"><div class="item me"><span>Your rank #${me.rank} of ${n}</span><b>${f2(me.score)}/${f2(me.total)}</b></div></div>` : ""}<div class="lball" hidden></div></div>`;
+  ${me && me.rank > 3 ? `<div class="list" style="margin-top:8px"><div class="item me"><span>Your rank #${me.rank} of ${n}</span>${scoreCell(me)}</div></div>` : ""}<div class="lball" hidden></div></div>`;
 };
 async function lbAll(id, btn) {
   const box = btn.closest(".lb").querySelector(".lball");
@@ -17,7 +22,7 @@ async function lbAll(id, btn) {
   if (!box.hidden) { box.hidden = true; btn.textContent = btn.dataset.t; return; }
   box.hidden = false; box.innerHTML = '<p class="mute">Loading...</p>'; btn.textContent = "Hide";
   const { data } = await sb.from("quiz_board").select("*").eq("quiz_id", id).order("score", { ascending: false }).order("secs").limit(200);
-  box.innerHTML = `<div class="list" style="margin-top:8px">${(data || []).map((r, i) => `<div class="item"><span class="bl">${av(r.avatar_url, r.display_name)}${i + 1}. <b>${esc(r.display_name)}</b></span><span>${f2(r.score)}/${f2(r.total)}</span></div>`).join("")}</div>`;
+  box.innerHTML = `<div class="list" style="margin-top:8px">${(data || []).map((r, i) => `<div class="item"><span class="bl">${av(r.avatar_url, r.display_name)}${i + 1}. <b>${esc(r.display_name)}</b></span>${scoreCell(r)}</div>`).join("")}</div>`;
 }
 
 /* ---- quiz tab ---- */
@@ -37,7 +42,7 @@ async function quizHome(keep) {
   if (qf.c !== "All" && !cats.some(c => k1(c) === k1(qf.c))) qf.c = "All";
   const list = rest.filter(z => (qf.c === "All" || k1(z.category) === k1(qf.c)) && (qf.p === "all" || (qf.p === "free") === (z.price <= 0 && !z.course_id)));
   app.innerHTML = `<h2 class="ph">Quiz</h2>${daily.length ? `<h2 class="ph">Daily quiz</h2>${daily.map(qCard).join("")}` : ""}
-  ${rest.filter(z => (z.period === "weekly" || z.period === "monthly") && !z.course_id).length ? `<h2 class="ph">Weekly and monthly quizzes</h2><div class="hots">${rest.filter(z => (z.period === "weekly" || z.period === "monthly") && !z.course_id).map(z => hotRow(z, !locked(z))).join("")}</div>` : ""}
+  ${rest.filter(z => (z.period === "weekly" || z.period === "monthly") && !z.course_id).length ? `<h2 class="ph">Weekly and monthly quizzes</h2><div>${rest.filter(z => (z.period === "weekly" || z.period === "monthly") && !z.course_id).map(z => `<div class="qcard">${hotRow(z)}${lbHTML(z, QX.top[z.id] || [], QX.me[z.id])}</div>`).join("")}</div>` : ""}
   ${live.length ? `<h2 class="ph">Live quizzes</h2><div class="list">${live.map(qRow).join("")}</div>` : ""}${adBox()}
   <h2 class="ph">All quizzes</h2>${chipRow([["all", "All"], ["free", "Free"], ["paid", "Paid"]], qf.p, "setQP")}${chipRow(cats.map(c => [c, c]), qf.c, "setQC")}
   ${list.map(qCard).join("") || '<div class="list"><div class="item mute">No quizzes here.</div></div>'}`;
