@@ -112,9 +112,9 @@ async function catRename(key) {
 /* ---- start a quiz straight from a bar or a leaderboard (no extra tap on the quiz page) ---- */
 let AUTO = null;
 const quickStart = id => { AUTO = id; if (location.hash === "#q/" + id) play(id); else location.hash = "#q/" + id; };
-const hotRow = (z, open) => {
+const hotRow = z => {
   const live = z.mode === "live", sub = live ? liveSt(z) : z.expires_at ? "Ends " + new Date(z.expires_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
-  return `<div class="citem hot hotrow"><span class="hl ${live ? "lv" : ""}">${live ? "LIVE" : z.period.toUpperCase()}</span><a class="cmeta" href="#q/${z.id}"><b>${esc(z.title)}</b><small class="mute">${esc(sub)}</small></a><button class="pri sm" onclick="quickStart('${z.id}')">${open ? "Start" : "View"}</button></div>`;
+  return `<div class="citem hot hotrow"><span class="hl ${live ? "lv" : ""}">${live ? "LIVE" : z.period.toUpperCase()}</span><a class="cmeta" href="#q/${z.id}"><b>${esc(z.title)}</b><small class="mute">${esc(sub)}</small></a><button class="pri sm" onclick="location.hash='#q/${z.id}'">Open</button></div>`;
 };
 const _play11 = play;
 play = async function (id) {
@@ -140,3 +140,15 @@ drawQ = function () {
   if (same) { st.scrollLeft = sl; scrollTo(0, y); }
   else { const nb = st.querySelector(".nb.c"); if (nb) st.scrollLeft = nb.offsetLeft - st.clientWidth / 2 + nb.clientWidth / 2; }
 };
+
+let CK = 0, CY = 0;
+const topNow = () => { CK = 0; scrollTo(0, 0); };
+addEventListener("click", () => { CK = Date.now(); CY = scrollY; }, true);
+new MutationObserver(() => { if (CK && Date.now() - CK < 2500 && scrollY < CY - 40) scrollTo(0, CY); }).observe(app, { childList: true });
+const _rt = route; route = function () { CK = 0; _rt(); };
+const _bq = beginQ; beginQ = function (z, qs) { topNow(); return _bq(z, qs); };
+const _fn2 = finish; finish = async function () { topNow(); return _fn2(); };
+const _vl = viewLast; viewLast = function (id) { topNow(); return _vl(id); };
+const _dq12 = drawQ; let lastQo = null;
+drawQ = function () { const same = Q === lastQo && Q.i === lastQi2; _dq12(); lastQo = Q; lastQi2 = Q ? Q.i : -1; if (!same) topNow(); };
+let lastQi2 = -1;
