@@ -37,12 +37,12 @@ async function quizHome(keep) {
     QX = { top: rowsOf(t3.data, "quiz_id"), me: {}, pr: {} };
     (rk.data || []).forEach(r => QX.me[r.quiz_id] = r); (pr.data || []).forEach(r => QX.pr[r.quiz_id] = r);
   }
-  const live = QL.filter(z => z.mode === "live"), rest = QL.filter(z => z.mode !== "live"), daily = rest.filter(z => z.period === "daily").slice(0, 2);
-  const pf = z => qf.p === "all" || (qf.p === "free") === (z.price <= 0 && !z.course_id), cats = ["All", ...uniqCats(rest.filter(pf).map(z => z.category))];
+  const live = QL.filter(z => z.mode === "live"), rest = QL.filter(z => z.mode !== "live"), daily = rest.filter(z => z.period === "daily").slice(0, 2), wm = rest.filter(z => (z.period === "weekly" || z.period === "monthly") && !z.course_id), top = new Set([...daily, ...wm].map(z => z.id));
+  const pf = z => qf.p === "all" || (qf.p === "free") === (z.price <= 0 && !z.course_id), cats = ["All", ...uniqCats(rest.filter(z => !top.has(z.id) && pf(z)).map(z => z.category))];
   if (qf.c !== "All" && !cats.some(c => k1(c) === k1(qf.c))) qf.c = "All";
-  const list = rest.filter(z => (qf.c === "All" || k1(z.category) === k1(qf.c)) && (qf.p === "all" || (qf.p === "free") === (z.price <= 0 && !z.course_id)));
+  const list = rest.filter(z => !top.has(z.id) && (qf.c === "All" || k1(z.category) === k1(qf.c)) && (qf.p === "all" || (qf.p === "free") === (z.price <= 0 && !z.course_id)));
   app.innerHTML = `<h2 class="ph">Quiz</h2>${daily.length ? `<h2 class="ph">Daily quiz</h2>${daily.map(qCard).join("")}` : ""}
-  ${rest.filter(z => (z.period === "weekly" || z.period === "monthly") && !z.course_id).length ? `<h2 class="ph">Weekly and monthly quizzes</h2><div>${rest.filter(z => (z.period === "weekly" || z.period === "monthly") && !z.course_id).map(z => `<div class="qcard">${hotRow(z)}${lbHTML(z, QX.top[z.id] || [], QX.me[z.id])}</div>`).join("")}</div>` : ""}
+  ${wm.length ? `<h2 class="ph">Weekly and monthly quizzes</h2><div>${wm.map(z => `<div class="qcard">${hotRow(z)}${lbHTML(z, QX.top[z.id] || [], QX.me[z.id])}</div>`).join("")}</div>` : ""}
   ${live.length ? `<h2 class="ph">Live quizzes</h2><div class="list">${live.map(qRow).join("")}</div>` : ""}${adBox()}
   <h2 class="ph">All quizzes</h2>${chipRow([["all", "All"], ["free", "Free"], ["paid", "Paid"]], qf.p, "setQP")}${chipRow(cats.map(c => [c, c]), qf.c, "setQC")}
   ${list.map(qCard).join("") || '<div class="list"><div class="item mute">No quizzes here.</div></div>'}`;
