@@ -83,7 +83,7 @@ function drawLive() {
     return `<button class="opt ${c}" ${ans || rev ? "disabled" : ""} onclick="liveAns('${q.id}',${k})">${L[k]}. ${esc(o)}${ct != null ? ` <span class="mute">- ${ct} (${Math.round(ct / tot * 100)}%)</span>` : ""}</button>`; }).join("")}
   ${!ans && !rev ? `<p class="mute">Answer before the timer ends.</p>` : ""}${ans && !rev ? `<p class="mute">Answer locked. Waiting for the others...</p>` : ""}
   ${rev && !ans ? `<p class="mute">You did not answer this one.</p>` : ""}${rev && s.exp ? `<p class="exp">${esc(s.exp)}</p>` : ""}
-  ${s.feed ? `<h2 class="ph">Live answers</h2><div class="list">${s.feed.map(f => `<div class="item"><span class="bl">${av(f.av, f.name)}${esc(f.name)}</span><b>${L[f.choice]}</b></div>`).join("")}</div>` : ""}`;
+  ${s.feed ? feedHTML(s) : ""}`;
   liveTick();
 }
 async function liveAns(qid, k) {
