@@ -143,6 +143,7 @@ body{overflow-x:hidden}.dt{grid-template-columns:minmax(0,1fr)}@media(min-width:
 .logo{display:flex;align-items:center}.lm{height:32px;width:auto;margin-right:6px;flex:none}.alogo{display:grid;justify-items:center;text-align:center;font-weight:800}.alogo .lm{height:58px;margin:0 0 4px}
 .hotrow{cursor:default}.hotrow .cmeta{flex:1;color:inherit}
 .sc{display:grid;justify-items:end;text-align:right}.sc small{color:var(--mute);font-size:12px;font-weight:400}.ccard.more{display:grid;place-content:center;text-align:center;gap:6px;background:#111;color:#fff;border-top-color:#111}.ccard.more span{font-size:13px;opacity:.8}
+.fg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}.fg.ok{border-color:#16a34a;background:#dcfce7}.fgh{display:flex;justify-content:space-between}.fn{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fp{display:inline-flex;align-items:center;background:var(--bg);border-radius:99px;padding:2px 10px 2px 2px;font-size:13px}.fp .ava{width:22px;height:22px;margin-right:6px;font-size:10px}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8212461864193378" crossorigin="anonymous"></script>
 </head>
@@ -160,9 +161,4 @@ const showErr=m=>{document.getElementById("app").innerHTML='<p style="padding:20
 window.onerror=(m,u,l)=>showErr(String(m)+" ("+String(u||"").split("/").pop()+" line "+l+")"+(/end of input|unexpected token/i.test(m)?"<br>The file looks cut off or damaged. Download all the .js files again and upload each full file.":""));
 const V="@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 loadJS(["https://cdn.jsdelivr.net/npm/"+V,"https://fastly.jsdelivr.net/npm/"+V,"https://gcore.jsdelivr.net/npm/"+V,"https://unpkg.com/"+V])
- .then(async()=>{for(const f of ["app1.js","app2.js","app3.js","app4.js","app5.js","r2.js","app6.js","app7.js","app8.js","app9.js","app10.js","app11.js","start.js"]){try{await loadJS([f+"?v=7"])}catch(x){return showErr(f+" is missing. Upload all the .js files in the same folder as index.html.")}}},
-       ()=>showErr("A required file could not be loaded. Your network may be blocking it. Try another network and reload."));
-</script>
-
-</body>
-</html>
+ .then(async()=>{for(const f of ["app1.js","app2.js","app3.js","app4.js","app5.js","r2.js","app6.js","app7.js","app8.js","app9.js","app10.js","app11.js","app12.js","start.js"]){try{awai
