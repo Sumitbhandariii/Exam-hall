@@ -50,7 +50,7 @@ const f2 = x => String(+(+x).toFixed(2));
 const mmss = l => Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0");
 const hms = l => Math.floor(l / 3600) + ":" + String(Math.floor(l % 3600 / 60)).padStart(2, "0") + ":" + String(l % 60).padStart(2, "0");
 const L = "ABCD";
-function stopAll() { if (Q) clearInterval(Q.tm); if (LV) { clearInterval(LV.pl); clearInterval(LV.tm); clearTimeout(LV.nx); } Q = null; LV = null; }
+function stopAll() { if (Q) clearInterval(Q.tm); if (LV) { clearInterval(LV.pl); clearInterval(LV.tm); clearTimeout(LV.nx); try { LV.sock && LV.sock.close(); } catch (e) { } } Q = null; LV = null; }
 function ask(t, m, ok, fn) {
   const d = document.createElement("div"); d.className = "mdl";
   d.innerHTML = `<div class="mbox"><h2>${esc(t)}</h2><p class="mute">${m}</p><div class="qn"><button class="out" id="mno">Cancel</button><button class="pri" id="myes">${esc(ok)}</button></div></div>`;
