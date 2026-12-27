@@ -7,7 +7,7 @@ const CFG = {
   ADMIN: "sumitingaming@gmail.com",
   AD_SLOT: "7566389897",   // AdSense ad unit number (data-ad-slot). Empty = no ads shown
   AD_TEST: false, // false = real ads. Use true only while testing
-  LIVE_WS: ""    // address of the Cloudflare live server, like wss://examstarget-live.YOURNAME.workers.dev  (empty = database only)
+  LIVE_WS: "examstarget-live.sumitingaming.workers.dev"    // address of the Cloudflare live server, like wss://examstarget-live.YOURNAME.workers.dev  (empty = database only)
 };
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
