@@ -1,7 +1,7 @@
 /* Exam's Target part 5/6: ads, PDF reader, PDF preview */
 /* ---- AdSense banners (test ads while CFG.AD_TEST is true) ---- */
 function adBox() {
-  if (!CFG.AD_SLOT || HASPASS) return "";
+  if (!CFG.AD_SLOT || HASPASS || !["home", "free", "quiz", "courses", "course", "detail"].includes(view())) return "";
   return `<div class="ad"><small>Advertisement</small><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8212461864193378" data-ad-slot="${CFG.AD_SLOT}" data-ad-format="auto" data-full-width-responsive="true" ${CFG.AD_TEST ? 'data-adtest="on"' : ""}></ins></div>`;
 }
 function adPush(root) {
