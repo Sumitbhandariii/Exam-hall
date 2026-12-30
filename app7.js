@@ -1,6 +1,6 @@
 /* Exam's Target part 8: profile, avatars, back guard, fast live quiz */
 const av = (u, n) => u ? `<img class="ava" src="${esc(u)}" alt="">` : `<i class="ava">${esc(((n || "?").trim()[0] || "?").toUpperCase())}</i>`;
-const foot = () => `<div class="foot"><a href="privacy.html">Privacy Policy</a> - <a href="terms.html">Terms</a> - <a href="refund.html">Refund Policy</a> - <a href="mailto:support@examstarget.com">Contact us</a><p>support@examstarget.com</p></div>`;
+const foot = () => "";
 
 /* ---- account: photo, name with pencil ---- */
 let nameEdit = false;
@@ -78,4 +78,4 @@ async function drawFinal(lv) {
     : /pass/i.test(chk) ? `<div class="acc"><p class="mute">${esc(chk)}</p><button class="pri" onclick="passPopup('${lv.z.course_id || ""}')">Get a pass to re-attempt</button></div>` : `<p class="mute">${esc(chk)}</p>`;
   app.innerHTML = `<div class="acc"><i class="bd live">LIVE</i><h2>${esc(lv.z.title)}: final results</h2><p class="mute">${c.count || 0} players took part</p></div>${board(a.data)}
   ${r.items ? `<h2 class="ph">Answers</h2>${reviewHTML(r.items, r.played)}` : ""}${cta}<div class="qn"><a class="out btn" href="#quiz">All quizzes</a></div>${adBox()}`;
-    }
+}
