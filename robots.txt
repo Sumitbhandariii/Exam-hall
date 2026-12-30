@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://examstarget.com/sitemap.xml
