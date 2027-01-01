@@ -8,7 +8,7 @@ sb.auth.onAuthStateChange((_e, s) => setTimeout(async () => {
   const u = s?.user || null, ch = u?.id !== user?.id, f = first;
   user = u; first = false;
   if (f) await Promise.all([loadProducts(), loadCourses()]); else if (ch) await loadCourses();
-  if (ch || f) { await loadOwn(); await Promise.all([loadMem(), loadCart()]); }
+  if (ch || f) { await loadOwn(); await Promise.all([loadMem(), loadCart(), bumpStreak()]); }
   const nx = user && localStorage.getItem("next");
   if (nx) { localStorage.removeItem("next"); if (location.hash !== nx) { location.hash = nx; return; } }
   if (ch || f) route();
