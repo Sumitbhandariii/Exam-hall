@@ -24,6 +24,7 @@ async function ownedQuizzes() {
 localStorage.removeItem("cart");                      // the old cart that was shared by everyone on this phone
 const gKey = "cart_guest", inCart = (k, id) => CART.some(x => x.k === k && x.id === id);
 const cartBadge = () => { const n = $("#cartn"); n.textContent = CART.length; n.hidden = !CART.length; };
+const _streakEl = () => { const e = $("#streakbox"); if (e) e.innerHTML = streakBadge(); };
 const cartBtn = (k, id) => `<button class="out ${inCart(k, id) ? "added" : ""}" data-cart="${k}:${id}" onclick="cartClick('${k}','${id}')">${inCart(k, id) ? "Added to cart" : "Add to cart"}</button>`;
 const refreshCartBtns = () => document.querySelectorAll("[data-cart]").forEach(b => { const [k, id] = b.dataset.cart.split(":"), on = inCart(k, id); b.textContent = on ? "Added to cart" : "Add to cart"; b.classList.toggle("added", on); });
 const cartClick = (k, id) => inCart(k, id) ? (location.hash = "#cart") : addCart(k, id);
