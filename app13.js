@@ -54,13 +54,6 @@ let lastResult = {};
 const _sub13 = sb.rpc.bind(sb);
 sb.rpc = async (fn, a) => { const r = await _sub13(fn, a); if (fn === "submit_attempt" && r.data) lastResult = r.data; return r; };
 
-/* ---- course page: share a "I am learning on ..." card ---- */
-const _cp13 = coursePage;
-coursePage = async function (id) {
-  await _cp13(id); const c = COURSES.find(x => x.id === id); if (!c) return;
-  const url = location.origin + location.pathname + "#course/" + id;
-  $(".qn")?.insertAdjacentHTML("beforeend", shareBtn({ kind: "Course", title: c.title, sub: c.days ? c.days + " days access" : "Lifetime access", big: "\u20B9" + c.price, bigSub: c.mrp > c.price ? "was \u20B9" + c.mrp : "", color: "#dc2626", cta: "Join me on Exam's Target", url, waText: `Check out "${c.title}" on Exam's Target: ${url}` }));
-};
 
 /* ---- search also matches quizzes and courses (not only PDFs) ---- */
 let SRCH = { z: [], c: [] }, srchLoaded = 0;
